@@ -49,6 +49,7 @@ public sealed partial class PlayerService : ObservableObject, IDisposable
     private bool _isRestoringPlaybackState;
     private string _pendingResumeSongKey = string.Empty;
     private double _pendingResumeProgress;
+    private bool _pendingSaveSongSnapshot;
 
     // —— 异步去抖持久化 ——
     private readonly DispatcherTimer _persistDebounceTimer;
@@ -56,10 +57,39 @@ public sealed partial class PlayerService : ObservableObject, IDisposable
     private PlaybackStateSnapshot? _pendingPersistSnapshot;
     private bool _persistRunning;
     private bool _pendingSaveQueue;
-    private bool _pendingSaveSongSnapshot;
-
     // 队列去重索引：按 songKey 维护当前队列成员，使 AppendToQueue 去重为 O(1)。
     private readonly HashSet<string> _queueKeys = new(StringComparer.Ordinal);
+
+    public bool SetEqualizer(bool enabled, ReadOnlySpan<float> gainsDb)
+    {
+        lock (_playerLock)
+        {
+            if (_audioPlayer is null)
+            {
+                return false;
+            }
+
+            _audioPlayer.SetEqualizer(enabled, gainsDb);
+            return true;
+        }
+    }
+
+    private void ApplyEqualizerToPlayer(AudioPlayer player)
+    {
+        if (!MusicService.EqualizerEnabled)
+        {
+            return;
+        }
+
+        try
+        {
+            player.SetEqualizer(true, MusicService.EqualizerGains);
+        }
+        catch (NotSupportedException)
+        {
+            StatusMessage = "当前音频运行库不支持均衡器，已继续播放";
+        }
+    }
 
     private static string ErrorLogPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -641,6 +671,7 @@ public sealed partial class PlayerService : ObservableObject, IDisposable
                 {
                     StatusMessage = playbackSource.IsLocalFile ? "正在打开已下载歌曲" : "正在打开音频流";
                     player = new AudioPlayer(MusicPlaybackOptions);
+                    ApplyEqualizerToPlayer(player);
                     player.Volume = ToPlayerVolume(Volume);
                     player.PlayCompleted = () => Dispatcher.UIThread.Post(OnPlaybackCompleted);
                     player.PlaybackFailed = args => Dispatcher.UIThread.Post(() => OnPlaybackFailed(args));
@@ -702,6 +733,7 @@ public sealed partial class PlayerService : ObservableObject, IDisposable
 
             lock (_playerLock)
             {
+                ApplyEqualizerToPlayer(player);
                 _audioPlayer = player;
                 player = null;
             }

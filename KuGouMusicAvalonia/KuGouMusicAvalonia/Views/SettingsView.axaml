@@ -14,6 +14,15 @@
              x:DataType="vm:SettingsViewModel"
              x:CompileBindings="True">
   <UserControl.Styles>
+    <Style Selector="Slider.EqualizerSlider /template/ Thumb#SliderThumb">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MusicBackgroundBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Slider.EqualizerSlider /template/ Thumb#SliderThumb /template/ Border">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
     <Style Selector="Border.UserLibraryMetric">
       <Setter Property="Background" Value="{DynamicResource MusicGlassLightBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource MusicOutlineBrush}" />
@@ -459,6 +468,45 @@
 
             <lumina:LuminaSettingsSelectOption Grid.Row="5" Grid.ColumnSpan="2" Kind="Select" Header="默认播放比特率" SelectItemsSource="{Binding PlaybackQualityOptions}" SelectedItem="{Binding DefaultPlaybackQuality, Mode=TwoWay}" />
           </Grid>
+
+          <StackPanel Spacing="8">
+            <lumina:LuminaSettingsOption Kind="Custom" Header="10 段均衡器" Description="选一个预设，再用竖向滑杆微调（-12 至 +12 dB）" ShowChevron="False">
+              <lumina:LuminaSettingsOption.TrailingContent>
+                <ToggleSwitch Classes="SettingsSwitch" IsChecked="{Binding EqualizerEnabled, Mode=TwoWay}" />
+              </lumina:LuminaSettingsOption.TrailingContent>
+            </lumina:LuminaSettingsOption>
+            <lumina:LuminaSettingsSelectOption Kind="Select" Header="均衡器预设"
+                                               SelectItemsSource="{Binding EqualizerPresetOptions}"
+                                               SelectedItem="{Binding SelectedEqualizerPreset, Mode=TwoWay}" />
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding EqualizerBands}" IsEnabled="{Binding EqualizerEnabled}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EqualizerBandViewModel">
+                    <StackPanel Width="60" Margin="2,0" Spacing="4" HorizontalAlignment="Center">
+                      <TextBlock Text="{Binding GainText}" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource MusicTextBrush}" />
+                      <Slider Orientation="Vertical"
+                              Classes="EqualizerSlider"
+                              Width="44"
+                              Height="128"
+                              HorizontalAlignment="Center"
+                              Minimum="-12"
+                              Maximum="12"
+                              TickFrequency="1"
+                              IsSnapToTickEnabled="True"
+                              Value="{Binding GainDb, Mode=TwoWay}" />
+                      <TextBlock Text="{Binding FrequencyLabel}" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="{Binding EqualizerStatusText}" FontSize="12" Foreground="{DynamicResource MusicTextMutedBrush}" />
+          </StackPanel>
         </StackPanel>
       </Border>
       <!-- 关于与更新 -->
@@ -723,7 +771,7 @@
             <TextBlock Text="2. 技术学习与研究&#x0a;本软件代码仅供编程技术交流与学习测试使用，严禁任何人用于任何形式的商业牟利、二次转卖或非法用途。"
                        FontSize="13" LineHeight="20" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
 
-            <TextBlock Text="3. 内容与媒体版权&#x0a;本软件内检索、试听、播放及缓存的音乐、歌词、专辑封面等所有媒体内容均来源于第三方公开网络接口，版权归原作者及原始版权方所有。本软件不存储、不修改、不上传任何版权音频文件。"
+            <TextBlock Text="3. 内容与媒体版权&#x0a;本软件内检索、试听、播放及缓存的音乐、歌词、专辑封面等内容来源于第三方接口，版权归原作者及原始版权方所有。软件提供可选的本地音频匹配和云盘上传：匹配仅发送音频指纹，不上传文件；用户主动确认上传后，音频文件会发送至酷狗服务并存储到其账号云盘。用户应确保拥有该文件的合法上传权。"
                        FontSize="13" LineHeight="20" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
 
             <TextBlock Text="4. 侵权处理与下架&#x0a;若相关版权方认为本项目或第三方网络接口涉嫌侵犯其合法权益，请联系开发者或在 GitHub 提交 Issue，我们将积极配合核实并移除相关链接。"

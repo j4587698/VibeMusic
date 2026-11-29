@@ -359,7 +359,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate DataType="kugou:KugouSong">
                 <Border Margin="0,0,16,8" CornerRadius="14" Background="{DynamicResource MusicSurfaceBrush}" BorderBrush="{DynamicResource LuminaDividerBrush}" BorderThickness="1" Padding="8">
-                  <Grid ColumnDefinitions="44,*,36,36" ColumnSpacing="8">
+                  <Grid ColumnDefinitions="44,*,36,36,36" ColumnSpacing="8">
                     <Button Grid.ColumnSpan="2" Classes="Ghost" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PlayQueueSongCommand}" CommandParameter="{Binding}" Background="Transparent" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="播放这一首">
                       <Grid ColumnDefinitions="42,*" ColumnSpacing="8">
                         <Border Width="42" Height="42" CornerRadius="9" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True" HorizontalAlignment="Left">
@@ -399,11 +399,18 @@
                         </icons:MaterialIcon.Kind>
                       </icons:MaterialIcon>
                     </Button>
-                    <Button Grid.Column="3" Classes="Ghost Icon" Width="36" Height="36" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveQueueSongCommand}" CommandParameter="{Binding}" ToolTip.Tip="从队列移除" lumina:LuminaButton.IconSize="20">
-  <lumina:LuminaButton.Icon>
-    <icons:MaterialIcon Kind="Close" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
-  </lumina:LuminaButton.Icon>
-</Button>
+                    <Button Grid.Column="3" Classes="Ghost Icon" Width="36" Height="36"
+                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenPlaylistPickerCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="添加到歌单" lumina:LuminaButton.IconSize="20">
+                      <lumina:LuminaButton.Icon>
+                        <icons:MaterialIcon Kind="PlaylistPlus" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                      </lumina:LuminaButton.Icon>
+                    </Button>
+                    <Button Grid.Column="4" Classes="Ghost Icon" Width="36" Height="36" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveQueueSongCommand}" CommandParameter="{Binding}" ToolTip.Tip="从队列移除" lumina:LuminaButton.IconSize="20">
+                      <lumina:LuminaButton.Icon>
+                        <icons:MaterialIcon Kind="Close" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                      </lumina:LuminaButton.Icon>
+                    </Button>
                   </Grid>
                 </Border>
               </DataTemplate>
@@ -417,10 +424,9 @@
     <Grid IsVisible="{Binding IsFirstLaunchDisclaimerDialogOpen}"
           ZIndex="100">
       <Border Background="{DynamicResource MusicFloatingGlassBrush}" />
-      <Border Width="560"
-              MaxWidth="640"
-              Margin="24"
-              HorizontalAlignment="Center"
+      <Border MaxWidth="560"
+              Margin="16"
+              HorizontalAlignment="Stretch"
               VerticalAlignment="Center"
               CornerRadius="22"
               Background="{DynamicResource MusicSurfaceBrush}"
@@ -430,19 +436,19 @@
               ClipToBounds="True">
         <Grid RowDefinitions="Auto,*,Auto">
           <!-- 弹窗标题栏 -->
-          <Grid Margin="24,20,24,14" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Grid Margin="16,20,16,14" ColumnDefinitions="Auto,*" ColumnSpacing="12">
             <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource MusicPrimaryGradient}" VerticalAlignment="Center">
               <icons:MaterialIcon Kind="ShieldAlertOutline" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-              <TextBlock Text="免责声明与使用条款" FontSize="20" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
-              <TextBlock Text="欢迎使用 VibeMusic，请在首次使用前仔细阅读" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" />
+              <TextBlock Text="免责声明与使用条款" FontSize="20" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="欢迎使用 VibeMusic，请在首次使用前仔细阅读" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
 
           <!-- 弹窗正文 -->
           <ScrollViewer Grid.Row="1" MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24,4,24,16" Spacing="12">
+            <StackPanel Margin="16,4,16,16" Spacing="12">
               <Border CornerRadius="12" Background="{DynamicResource MusicSurfaceHighBrush}" Padding="14,12">
                 <TextBlock Text="请在阅读并知悉以下全部条款后决定是否继续使用本软件：" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" />
               </Border>
@@ -453,7 +459,7 @@
               <TextBlock Text="2. 技术学习与研究&#x0a;本软件代码仅供编程技术交流与学习测试使用，严禁任何人用于任何形式的商业牟利、二次转卖或非法用途。"
                          FontSize="13" LineHeight="20" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
 
-              <TextBlock Text="3. 内容与媒体版权&#x0a;本软件内检索、试听、播放及缓存的音乐、歌词、专辑封面等所有媒体内容均来源于第三方公开网络接口，版权归原作者及原始版权方所有。本软件不存储、不修改、不上传任何版权音频文件。"
+              <TextBlock Text="3. 内容与媒体版权&#x0a;本软件内检索、试听、播放及缓存的音乐、歌词、专辑封面等内容来源于第三方接口，版权归原作者及原始版权方所有。软件提供可选的本地音频匹配和云盘上传：匹配仅发送音频指纹，不上传文件；用户主动确认上传后，音频文件会发送至酷狗服务并存储到其账号云盘。用户应确保拥有该文件的合法上传权。"
                          FontSize="13" LineHeight="20" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
 
               <TextBlock Text="4. 侵权处理与下架&#x0a;若相关版权方认为本项目或第三方网络接口涉嫌侵犯其合法权益，请联系开发者或在 GitHub 提交 Issue，我们将积极配合核实并移除相关链接。"
@@ -465,7 +471,7 @@
           </ScrollViewer>
 
           <!-- 底部按钮操作栏 -->
-          <Border Grid.Row="2" Padding="24,14,24,20" BorderBrush="{DynamicResource LuminaDividerBrush}" BorderThickness="0,1,0,0">
+          <Border Grid.Row="2" Padding="16,14,16,20" BorderBrush="{DynamicResource LuminaDividerBrush}" BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
               <Button Classes="Outline" Command="{Binding DeclineFirstLaunchDisclaimerCommand}" Height="42" CornerRadius="21" Padding="16,0" BorderBrush="{DynamicResource LuminaDividerBrush}">
                 <TextBlock Text="不同意并退出" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -475,6 +481,65 @@
               </Button>
             </Grid>
           </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <Grid IsVisible="{Binding IsPlaylistPickerOpen}" ZIndex="91"
+          lumina:LuminaBack.IsEnabled="{Binding IsPlaylistPickerOpen}"
+          lumina:LuminaBack.Command="{Binding ClosePlaylistPickerCommand}">
+      <Border Background="{DynamicResource MusicFloatingGlassBrush}" />
+      <Border Width="460" MaxWidth="520" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+              CornerRadius="20" Background="{DynamicResource MusicSurfaceBrush}"
+              BorderBrush="{DynamicResource MusicOutlineBrush}" BorderThickness="1" Padding="20">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="添加到歌单" FontSize="18" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
+              <TextBlock Text="{Binding PlaylistPickerSongTitle}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MusicTextSoftBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="Ghost Icon" Width="32" Height="32"
+                    Command="{Binding ClosePlaylistPickerCommand}" IsEnabled="{Binding !IsAddingSongToPlaylist}" ToolTip.Tip="关闭">
+              <icons:MaterialIcon Kind="Close" Width="18" Height="18" />
+            </Button>
+          </Grid>
+          <TextBlock Grid.Row="1" Text="{Binding PlaylistPickerStatus}" TextWrapping="Wrap" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          <ProgressBar Grid.Row="2" IsIndeterminate="True" Height="4"
+                       IsVisible="{Binding IsPlaylistPickerLoading}" />
+          <ListBox Grid.Row="3" ItemsSource="{Binding PlaylistPickerItems}" MaxHeight="360"
+                   IsEnabled="{Binding !IsAddingSongToPlaylist}" Background="Transparent" BorderThickness="0">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                  <ControlTemplate>
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                  </ControlTemplate>
+                </Setter>
+              </Style>
+              <Style Selector="ListBoxItem:pointerover">
+                <Setter Property="Background" Value="Transparent" />
+              </Style>
+              <Style Selector="ListBoxItem:selected">
+                <Setter Property="Background" Value="Transparent" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="kugou:KugouPlaylist">
+                <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).AddSongToPlaylistCommand}"
+                        CommandParameter="{Binding}">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </Button>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
         </Grid>
       </Border>
     </Grid>

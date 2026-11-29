@@ -1,6 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
+using CommunityToolkit.Mvvm.Input;
+using KuGou.Lite;
+using KuGouMusicAvalonia.Services;
 using System.Windows.Input;
 
 namespace KuGouMusicAvalonia.Controls;
@@ -9,7 +13,26 @@ public partial class MusicSongItem : UserControl
 {
     public MusicSongItem()
     {
+        ConfirmRemoveFromPlaylistCommand = new RelayCommand(ConfirmRemoveFromPlaylist);
         InitializeComponent();
+    }
+
+    public ICommand ConfirmRemoveFromPlaylistCommand { get; }
+
+    private void ConfirmRemoveFromPlaylist()
+    {
+        if (DataContext is KugouSong song && RemoveFromPlaylistCommand?.CanExecute(song) == true)
+        {
+            RemoveFromPlaylistCommand.Execute(song);
+        }
+    }
+
+    private void OnAddToPlaylistClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is KugouSong song)
+        {
+            ShellNavigationService.Instance.AddSongToPlaylist(song);
+        }
     }
 
     public static readonly StyledProperty<ICommand?> PlayCommandProperty =
@@ -28,6 +51,42 @@ public partial class MusicSongItem : UserControl
     {
         get => GetValue(AddToQueueCommandProperty);
         set => SetValue(AddToQueueCommandProperty, value);
+    }
+
+    public static readonly StyledProperty<ICommand?> CloudDeleteCommandProperty =
+        AvaloniaProperty.Register<MusicSongItem, ICommand?>(nameof(CloudDeleteCommand));
+
+    public ICommand? CloudDeleteCommand
+    {
+        get => GetValue(CloudDeleteCommandProperty);
+        set => SetValue(CloudDeleteCommandProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> ShowCloudDeleteButtonProperty =
+        AvaloniaProperty.Register<MusicSongItem, bool>(nameof(ShowCloudDeleteButton));
+
+    public bool ShowCloudDeleteButton
+    {
+        get => GetValue(ShowCloudDeleteButtonProperty);
+        set => SetValue(ShowCloudDeleteButtonProperty, value);
+    }
+
+    public static readonly StyledProperty<ICommand?> RemoveFromPlaylistCommandProperty =
+        AvaloniaProperty.Register<MusicSongItem, ICommand?>(nameof(RemoveFromPlaylistCommand));
+
+    public ICommand? RemoveFromPlaylistCommand
+    {
+        get => GetValue(RemoveFromPlaylistCommandProperty);
+        set => SetValue(RemoveFromPlaylistCommandProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> ShowRemoveFromPlaylistButtonProperty =
+        AvaloniaProperty.Register<MusicSongItem, bool>(nameof(ShowRemoveFromPlaylistButton));
+
+    public bool ShowRemoveFromPlaylistButton
+    {
+        get => GetValue(ShowRemoveFromPlaylistButtonProperty);
+        set => SetValue(ShowRemoveFromPlaylistButtonProperty, value);
     }
 
     public static readonly StyledProperty<ICommand?> DownloadCommandProperty =

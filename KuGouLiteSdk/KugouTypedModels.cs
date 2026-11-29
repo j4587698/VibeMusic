@@ -107,6 +107,7 @@ public sealed class KugouPlaylist
     public int? UpdateTime { get; init; }
     public int Source { get; init; }
     public int? Type { get; init; }
+    public int Sort { get; init; }
     public bool? IsDefault { get; init; }
     public int? OriginalId { get; init; }
 }

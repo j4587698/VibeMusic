@@ -48,6 +48,12 @@
       </StackPanel>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes="Ghost Icon" Width="32" Height="32" CornerRadius="16" ToolTip.Tip="添加到歌单"
+                Click="OnAddToPlaylistClick" lumina:LuminaButton.IconSize="18">
+          <lumina:LuminaButton.Icon>
+            <icons:MaterialIcon Kind="PlaylistPlus" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </lumina:LuminaButton.Icon>
+        </Button>
         <Button Classes="Ghost Icon" Width="36" Height="36" CornerRadius="18" ToolTip.Tip="下载到本地"
                 IsVisible="{Binding ShowDownloadButton, ElementName=Root}"
                 Command="{Binding DownloadCommand, ElementName=Root}"
@@ -63,6 +69,31 @@
             <icons:MaterialIcon Kind="PlaylistMusic" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
           </lumina:LuminaButton.Icon>
         </Button>
+        <Button Classes="Ghost Icon" Width="32" Height="32" CornerRadius="16" ToolTip.Tip="从云盘删除"
+                IsVisible="{Binding ShowCloudDeleteButton, ElementName=Root}"
+                Command="{Binding CloudDeleteCommand, ElementName=Root}"
+                CommandParameter="{Binding}" lumina:LuminaButton.IconSize="18">
+          <lumina:LuminaButton.Icon>
+            <icons:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </lumina:LuminaButton.Icon>
+        </Button>
+        <lumina:LuminaPopConfirm Classes="Danger"
+                                 PopupHeader="从歌单移除？"
+                                 PopupContent="只会从当前歌单移除，不会删除云盘或本地文件。"
+                                 ConfirmText="移除"
+                                 CancelText="取消"
+                                 ConfirmCommand="{Binding ConfirmRemoveFromPlaylistCommand, ElementName=Root}"
+                                 IsVisible="{Binding ShowRemoveFromPlaylistButton, ElementName=Root}">
+          <lumina:LuminaPopConfirm.Icon>
+            <icons:MaterialIcon Kind="PlaylistRemove" Width="18" Height="18" />
+          </lumina:LuminaPopConfirm.Icon>
+          <Button Classes="Ghost Icon" Width="32" Height="32" CornerRadius="16" ToolTip.Tip="从歌单移除"
+                  lumina:LuminaButton.IconSize="18">
+            <lumina:LuminaButton.Icon>
+              <icons:MaterialIcon Kind="PlaylistRemove" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
+            </lumina:LuminaButton.Icon>
+          </Button>
+        </lumina:LuminaPopConfirm>
         <Button Classes="Primary Icon" Width="36" Height="36" CornerRadius="18"
                 ToolTip.Tip="{Binding PlayButtonToolTip, ElementName=Root}"
                 Background="{DynamicResource MusicPrimaryGradient}"
