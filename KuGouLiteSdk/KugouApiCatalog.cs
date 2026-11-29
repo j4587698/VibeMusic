@@ -229,7 +229,7 @@ public static class KugouApiCatalog
 /song/ranking|歌曲成绩单|GET|/grow/v1/song_ranking/play_page/ranking_info|-|Query
 /song/ranking/filter|歌曲成绩单详情|GET|/grow/v1/song_ranking/unlock/v2/ranking_filter|-|Query
 /song/url|获取音乐 URL|GET|/v5/url|trackercdn.kugou.com|Query
-/song/url/new|获取音乐 URL 新版|POST|http://gateway.kugou.com/v6/priv_url|tracker.kugou.com|Body
+/song/url/new|获取音乐 URL 新版|POST|https://gateway.kugou.com/v6/priv_url|tracker.kugou.com|Body
 /song/url/auth|获取授权播放地址|GET|/tracker/v5/url|-|Query
 /song/url/auth/merge|获取授权并播放|GET|local:auth-merge|-|Query
 /team/history|历史组队信息|GET|/youth/v1/ut/get_team_record|-|Query

@@ -540,7 +540,7 @@ public partial class KugouLiteClient
 
         var request = new KugouRequest
         {
-            BaseUri = new Uri("http://gateway.kugou.com"),
+            BaseUri = new Uri("https://gateway.kugou.com"),
             Path = "/v6/priv_url",
             Method = HttpMethod.Post,
             Body = body,
