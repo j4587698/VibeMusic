@@ -17,6 +17,26 @@
     <PackageReference Include="Avalonia.Desktop" />
   </ItemGroup>
 
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX')) and ('$(RuntimeIdentifier)' == '' or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx-')))">
+    <Content Include="$(IntermediateOutputPath)native/libVibeMusicMac.dylib"
+             Link="libVibeMusicMac.dylib"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildMacDesktopBridge" BeforeTargets="PrepareForBuild"
+          Condition="$([MSBuild]::IsOSPlatform('OSX')) and ('$(RuntimeIdentifier)' == '' or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx-')))"
+          Inputs="$(MSBuildProjectDirectory)/Native/MacDesktop.m"
+          Outputs="$(IntermediateOutputPath)native/libVibeMusicMac.dylib">
+    <MakeDir Directories="$(IntermediateOutputPath)native" />
+    <Exec Command="xcrun clang -dynamiclib -fobjc-arc -fblocks -mmacosx-version-min=11.0 -arch x86_64 -arch arm64 -framework Foundation -framework AppKit -framework MediaPlayer &quot;$(MSBuildProjectDirectory)/Native/MacDesktop.m&quot; -o &quot;$(IntermediateOutputPath)native/libVibeMusicMac.dylib&quot;" />
+  </Target>
+
+  <Target Name="CheckMacNowPlayingBuildHost" BeforeTargets="PrepareForBuild"
+          Condition="!$([MSBuild]::IsOSPlatform('OSX')) and $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx-'))">
+    <Error Text="Building the macOS desktop app requires macOS and Xcode or Xcode command line tools." />
+  </Target>
+
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <PackageReference Include="LuminaUI.Diagnostics" />
   </ItemGroup>
