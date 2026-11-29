@@ -35,7 +35,8 @@ public partial class MainView : UserControl
         "NavCloud",
         "NavPlaylistDetail",
         "NavArtistDetail",
-        "NavRankingDetail"
+        "NavRankingDetail",
+        "NavAlbumDetail"
     };
 
     private readonly List<PageContentHost> _pageHosts = new();
@@ -98,6 +99,7 @@ public partial class MainView : UserControl
         navigation.PlaylistDetailRequested += OnPlaylistDetailRequested;
         navigation.RankingDetailRequested += OnRankingDetailRequested;
         navigation.ArtistDetailRequested += OnArtistDetailRequested;
+        navigation.AlbumDetailRequested += OnAlbumDetailRequested;
         navigation.AddSongToPlaylistRequested += OnAddSongToPlaylistRequested;
         navigation.ToastRequested += OnToastRequested;
         AuthSessionService.Instance.SessionExpired += OnSessionExpired;
@@ -123,6 +125,7 @@ public partial class MainView : UserControl
         navigation.PlaylistDetailRequested -= OnPlaylistDetailRequested;
         navigation.RankingDetailRequested -= OnRankingDetailRequested;
         navigation.ArtistDetailRequested -= OnArtistDetailRequested;
+        navigation.AlbumDetailRequested -= OnAlbumDetailRequested;
         navigation.AddSongToPlaylistRequested -= OnAddSongToPlaylistRequested;
         navigation.ToastRequested -= OnToastRequested;
         AuthSessionService.Instance.SessionExpired -= OnSessionExpired;
@@ -416,6 +419,21 @@ public partial class MainView : UserControl
         });
     }
 
+    private void OnAlbumDetailRequested(KugouAlbum album)
+    {
+        if (album == null || album.Id <= 0)
+        {
+            return;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+        {
+            _isStackOperationRunning = false;
+            var vm = new AlbumDetailViewModel(album);
+            await PushPageAsync(vm, "NavAlbumDetail", shellTitle: vm.Title);
+        });
+    }
+
     private async Task PushPageAsync(object viewModel, string navigationKey, string? shellTitle = null, bool fullScreen = false)
     {
         if (_isStackOperationRunning)
@@ -536,6 +554,11 @@ public partial class MainView : UserControl
             return string.IsNullOrWhiteSpace(artistVm.Title) ? "歌手详情" : artistVm.Title;
         }
 
+        if (viewModel is AlbumDetailViewModel albumVm)
+        {
+            return string.IsNullOrWhiteSpace(albumVm.Title) ? "专辑详情" : albumVm.Title;
+        }
+
         if (viewModel is RankingDetailViewModel rankVm)
         {
             return string.IsNullOrWhiteSpace(rankVm.Title) ? "排行榜" : rankVm.Title;
@@ -548,6 +571,7 @@ public partial class MainView : UserControl
             "NavPlaylistDetail" => "歌单详情",
             "NavArtistDetail" => "歌手详情",
             "NavRankingDetail" => "排行榜",
+            "NavAlbumDetail" => "专辑详情",
             _ => null
         };
     }

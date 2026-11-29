@@ -52,7 +52,7 @@
               <StackPanel VerticalAlignment="Center" Spacing="8" MinWidth="0">
                 <TextBlock Text="ARTISTS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MusicPrimaryBrush}" />
                 <TextBlock Text="歌手" FontSize="28" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" MaxLines="2" />
-                <TextBlock Text="按地区、性别和音乐人分类浏览，点开歌手后进入独立详情页。" FontSize="14" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" MaxLines="2" />
+                <TextBlock Text="按地区、性别和音乐人分类浏览，也可查看已关注歌手。" FontSize="14" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" MaxLines="2" />
                 <WrapPanel Margin="0,8,0,0">
                   <StackPanel Margin="0,0,18,8">
                     <TextBlock Text="当前分类" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" />
@@ -109,7 +109,10 @@
                         Command="{Binding $parent[UserControl].((vm:ArtistsViewModel)DataContext).SelectArtistCategoryCommand}"
                         CommandParameter="{Binding}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <icons:MaterialIcon Kind="AccountMusic" Width="20" Height="20" Foreground="{DynamicResource MusicPrimaryBrush}" />
+                    <Grid Width="20" Height="20">
+                      <icons:MaterialIcon IsVisible="{Binding !IsFollowedList}" Kind="AccountMusic" Width="20" Height="20" Foreground="{DynamicResource MusicPrimaryBrush}" />
+                      <icons:MaterialIcon IsVisible="{Binding IsFollowedList}" Kind="AccountCheck" Width="20" Height="20" Foreground="{DynamicResource MusicPrimaryBrush}" />
+                    </Grid>
                     <TextBlock Text="{Binding Name}" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
                   </StackPanel>
                 </Button>

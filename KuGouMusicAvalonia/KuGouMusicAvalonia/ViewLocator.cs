@@ -27,6 +27,7 @@ public class ViewLocator : IDataTemplate
             RankingsViewModel => new Views.RankingsView(),
             RankingDetailViewModel => new Views.RankingDetailView(),
             ArtistDetailViewModel => new Views.ArtistDetailView(),
+            AlbumDetailViewModel => new Views.AlbumDetailView(),
             SearchViewModel => new Views.SearchView(),
             SettingsViewModel => new Views.SettingsView(),
             HistoryViewModel => new Views.HistoryView(),
