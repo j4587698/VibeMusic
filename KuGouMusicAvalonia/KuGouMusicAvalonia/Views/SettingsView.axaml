@@ -14,6 +14,15 @@
              x:DataType="vm:SettingsViewModel"
              x:CompileBindings="True">
   <UserControl.Styles>
+    <Style Selector="Slider.EqualizerSlider /template/ Thumb#SliderThumb">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MusicBackgroundBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Slider.EqualizerSlider /template/ Thumb#SliderThumb /template/ Border">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
     <Style Selector="Border.UserLibraryMetric">
       <Setter Property="Background" Value="{DynamicResource MusicGlassLightBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource MusicOutlineBrush}" />
@@ -459,6 +468,45 @@
 
             <lumina:LuminaSettingsSelectOption Grid.Row="5" Grid.ColumnSpan="2" Kind="Select" Header="默认播放比特率" SelectItemsSource="{Binding PlaybackQualityOptions}" SelectedItem="{Binding DefaultPlaybackQuality, Mode=TwoWay}" />
           </Grid>
+
+          <StackPanel Spacing="8">
+            <lumina:LuminaSettingsOption Kind="Custom" Header="10 段均衡器" Description="选一个预设，再用竖向滑杆微调（-12 至 +12 dB）" ShowChevron="False">
+              <lumina:LuminaSettingsOption.TrailingContent>
+                <ToggleSwitch Classes="SettingsSwitch" IsChecked="{Binding EqualizerEnabled, Mode=TwoWay}" />
+              </lumina:LuminaSettingsOption.TrailingContent>
+            </lumina:LuminaSettingsOption>
+            <lumina:LuminaSettingsSelectOption Kind="Select" Header="均衡器预设"
+                                               SelectItemsSource="{Binding EqualizerPresetOptions}"
+                                               SelectedItem="{Binding SelectedEqualizerPreset, Mode=TwoWay}" />
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding EqualizerBands}" IsEnabled="{Binding EqualizerEnabled}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EqualizerBandViewModel">
+                    <StackPanel Width="60" Margin="2,0" Spacing="4" HorizontalAlignment="Center">
+                      <TextBlock Text="{Binding GainText}" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource MusicTextBrush}" />
+                      <Slider Orientation="Vertical"
+                              Classes="EqualizerSlider"
+                              Width="44"
+                              Height="128"
+                              HorizontalAlignment="Center"
+                              Minimum="-12"
+                              Maximum="12"
+                              TickFrequency="1"
+                              IsSnapToTickEnabled="True"
+                              Value="{Binding GainDb, Mode=TwoWay}" />
+                      <TextBlock Text="{Binding FrequencyLabel}" FontSize="10" HorizontalAlignment="Center" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="{Binding EqualizerStatusText}" FontSize="12" Foreground="{DynamicResource MusicTextMutedBrush}" />
+          </StackPanel>
         </StackPanel>
       </Border>
       <!-- 关于与更新 -->

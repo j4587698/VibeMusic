@@ -8,6 +8,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using SimpleAudioPlayer;
 
 namespace KuGouMusicAvalonia.Services;
 
@@ -376,6 +377,60 @@ public static class MusicService
     {
         get => LocalMusicStore.Instance.GetBoolSetting(LocalSettingKeys.PreferKrc, true);
         set => LocalMusicStore.Instance.SetSetting(LocalSettingKeys.PreferKrc, value);
+    }
+
+    public static bool EqualizerEnabled
+    {
+        get => LocalMusicStore.Instance.GetBoolSetting(LocalSettingKeys.EqualizerEnabled, false);
+        set => LocalMusicStore.Instance.SetSetting(LocalSettingKeys.EqualizerEnabled, value);
+    }
+
+    public static float[] EqualizerGains
+    {
+        get
+        {
+            var raw = LocalMusicStore.Instance.GetStringSetting(LocalSettingKeys.EqualizerGains, string.Empty);
+            var parts = raw.Split(',');
+            if (parts.Length != AudioEqualizer.BandCount)
+            {
+                return new float[AudioEqualizer.BandCount];
+            }
+
+            var gains = new float[AudioEqualizer.BandCount];
+            for (var i = 0; i < gains.Length; i++)
+            {
+                if (!float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out gains[i]) ||
+                    !float.IsFinite(gains[i]) ||
+                    gains[i] < AudioEqualizer.MinimumGainDb ||
+                    gains[i] > AudioEqualizer.MaximumGainDb)
+                {
+                    return new float[AudioEqualizer.BandCount];
+                }
+            }
+
+            return gains;
+        }
+        set
+        {
+            if (value is null || value.Length != AudioEqualizer.BandCount)
+            {
+                throw new ArgumentException($"Exactly {AudioEqualizer.BandCount} equalizer gains are required.", nameof(value));
+            }
+
+            for (var i = 0; i < value.Length; i++)
+            {
+                if (!float.IsFinite(value[i]) ||
+                    value[i] < AudioEqualizer.MinimumGainDb ||
+                    value[i] > AudioEqualizer.MaximumGainDb)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), "Equalizer gains must be finite values between -12 and 12 dB.");
+                }
+            }
+
+            LocalMusicStore.Instance.SetSetting(
+                LocalSettingKeys.EqualizerGains,
+                string.Join(",", value.Select(gain => gain.ToString("R", CultureInfo.InvariantCulture))));
+        }
     }
 
     public static bool FloatingLyricsOpen

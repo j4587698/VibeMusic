@@ -1126,6 +1126,8 @@ internal static class LocalSettingKeys
     public const string DownloadDirectory = "settings.downloadDirectory";
     public const string DefaultPlaybackQuality = "settings.defaultPlaybackQuality";
     public const string PreferKrc = "settings.preferKrc";
+    public const string EqualizerEnabled = "settings.equalizer.enabled";
+    public const string EqualizerGains = "settings.equalizer.gains";
     public const string FloatingLyricsOpen = "settings.floatingLyrics.open";
     public const string FloatingLyricsLocked = "settings.floatingLyrics.locked";
     public const string FloatingLyricsCompactMode = "settings.floatingLyrics.compactMode";
