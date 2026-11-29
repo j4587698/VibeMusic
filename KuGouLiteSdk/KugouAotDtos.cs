@@ -148,6 +148,44 @@ public static class KugouRouteDtoCatalog
         "/comment/music/classify" => KugouJsonSerializerContext.Default.KugouCommentMusicClassifyResponseDto,
         "/comment/music/hotword" => KugouJsonSerializerContext.Default.KugouCommentMusicHotwordResponseDto,
         "/comment/playlist" => KugouJsonSerializerContext.Default.KugouCommentPlaylistResponseDto,
+        "/effects/artist" or "/effects/brand" or "/effects/brand/detail" or "/effects/car/brand" or
+        "/effects/car/brand/lists" or "/effects/match" or "/get/mode/info" or "/get/model"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/user/fans" or "/user/follow/add" or "/user/follow/del" or "/user/friends" or "/user/info" or
+        "/user/purchased/albums" or "/user/purchased/songs" or "/user/update" or "/user/grade/info" or
+        "/user/preference" or "/user/preference/update"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/artist/audios/new" or "/sheet/collection" or "/youth/channel/song/list"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/playlist/pic" or "/playlist/sort" or "/playlist/tracks/sort" or "/playlist/update"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/song/auth" or "/song/url/auth" or "/song/url/auth/merge" or "/user/verify"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/team/history" or "/team/join" or "/team/my" or "/team/my/info" or "/team/my/status" or "/team/period/info"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/blacklist" or "/blacklist/list" or "/user/batch/union/vipinfo"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/ai/recommend/song" or "/home/discover" or "/longaudio/album/list" or "/longaudio/search" or "/longaudio/tag/list"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/comment/album/send" or "/comment/floor/send" or "/comment/music/del" or "/comment/music/send" or
+        "/comment/playlist/send" or "/song/barrage" or "/song/barrage/send" or "/video/barrage" or "/video/barrage/send"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/listen/together/chat" or "/listen/together/discovery" or "/listen/together/music" or "/listen/together/room" or "/listen/together/study"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/mv/collect" or "/mv/collect/del" or "/playlist/share/official" or "/user/visitors"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/import/playlist" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/discovery/card/channel" or "/discovery/card/lab" or "/discovery/card/longaudio" or "/discovery/card/single" or "/discovery/card/recommend" or "/discovery/card/tag"
+            => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/get/verify/info" or "/verify/user/info" or "/sidedt" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/login/qr/authorize" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/album/dycover" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/user/cloud/del" or "/user/cloud/match" or "/user/cloud/upload" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/playlist/pic/upload" or "/user/update/avatar" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/login/qq" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/login/qq/qr/create" or "/login/qq/qr/check" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/user/listen/report" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
+        "/user/follow/chat" => KugouJsonSerializerContext.Default.KugouRouteResponseDto,
         "/everyday/friend" => KugouJsonSerializerContext.Default.KugouEverydayFriendResponseDto,
         "/everyday/history" => KugouJsonSerializerContext.Default.KugouEverydayHistoryResponseDto,
         "/everyday/recommend" => KugouJsonSerializerContext.Default.KugouEverydayRecommendResponseDto,
@@ -318,7 +356,7 @@ public sealed partial class KugouLiteClient
 
         var catalogDefinition = KugouApiCatalog.Get(route);
         var bodyJson = requestDto.BodyJson;
-        if (bodyJson is null && catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
+        if (bodyJson is null && !UsesExtendedUserRoute(route) && !UsesCloudMutationRoute(route) && !UsesTeamRoute(route) && !UsesBlacklistRoute(route) && !UsesDiscoveryRoute(route) && !UsesCommentMutationRoute(route) && !UsesListenTogetherRoute(route) && !UsesMiscellaneousRoute(route) && !UsesDiscoveryCardRoute(route) && !UsesCloudFileRoute(route) && !UsesImageUploadRoute(route) && !UsesVerificationRoute(route) && !route.Equals("/import/playlist", StringComparison.OrdinalIgnoreCase) && !route.Equals("/login/qr/authorize", StringComparison.OrdinalIgnoreCase) && !route.Equals("/login/qq", StringComparison.OrdinalIgnoreCase) && !route.Equals("/user/follow/chat", StringComparison.OrdinalIgnoreCase) && !route.Equals("/user/listen/report", StringComparison.OrdinalIgnoreCase) && catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
         {
             bodyJson = JsonSerializer.Serialize(requestDto.Parameters, KugouJsonSerializerContext.Default.DictionaryStringString);
         }
@@ -365,7 +403,7 @@ public sealed partial class KugouLiteClient
 
         var catalogDefinition = KugouApiCatalog.Get(route);
         var bodyJson = requestDto.BodyJson;
-        if (bodyJson is null && catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
+        if (bodyJson is null && !UsesExtendedUserRoute(route) && !UsesCloudMutationRoute(route) && !UsesTeamRoute(route) && !UsesBlacklistRoute(route) && !UsesDiscoveryRoute(route) && !UsesCommentMutationRoute(route) && !UsesListenTogetherRoute(route) && !UsesMiscellaneousRoute(route) && !UsesDiscoveryCardRoute(route) && !UsesCloudFileRoute(route) && !UsesImageUploadRoute(route) && !UsesVerificationRoute(route) && !route.Equals("/import/playlist", StringComparison.OrdinalIgnoreCase) && !route.Equals("/login/qr/authorize", StringComparison.OrdinalIgnoreCase) && !route.Equals("/login/qq", StringComparison.OrdinalIgnoreCase) && !route.Equals("/user/follow/chat", StringComparison.OrdinalIgnoreCase) && !route.Equals("/user/listen/report", StringComparison.OrdinalIgnoreCase) && catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
         {
             bodyJson = JsonSerializer.Serialize(requestDto.Parameters, KugouJsonSerializerContext.Default.DictionaryStringString);
         }

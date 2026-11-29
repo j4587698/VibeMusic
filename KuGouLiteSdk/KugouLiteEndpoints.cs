@@ -165,6 +165,7 @@ public partial class KugouLiteClient
         request.Params["appid"] = KugouConstants.LiteAppId;
         request.Params["srcappid"] = KugouConstants.SourceAppId;
         request.Params["qrcode"] = key;
+        request.Params["dev"] = CookieStore.Get("KUGOU_API_DEV");
 
         var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         ApplyLoginQrCookies(response);
@@ -306,7 +307,7 @@ public partial class KugouLiteClient
         var request = new KugouRequest
         {
             BaseUri = new Uri("https://userservice.kugou.com"),
-            Path = "/risk/v2/r_register_dev",
+            Path = "/risk/v3/r_register_dev",
             Method = HttpMethod.Post,
             Body = aes.CipherBase64,
             EncryptType = KugouEncryptType.Android
@@ -362,23 +363,11 @@ public partial class KugouLiteClient
 
     public Task<KugouResponse> SearchAsync(string keywords, KugouSearchType type = KugouSearchType.Song, int page = 1, int pageSize = 30, CancellationToken cancellationToken = default)
     {
-        var typeName = SearchTypeToWireName(type);
-        var version = type == KugouSearchType.Song ? "v3" : "v1";
-        var request = new KugouRequest
-        {
-            Path = $"/{version}/search/{typeName}",
-            Method = HttpMethod.Get,
-            EncryptType = KugouEncryptType.Android
-        };
-        request.Params["albumhide"] = 0;
-        request.Params["iscorrection"] = 1;
-        request.Params["keyword"] = keywords;
-        request.Params["nocollect"] = 0;
-        request.Params["page"] = page;
-        request.Params["pagesize"] = pageSize;
-        request.Params["platform"] = "AndroidFilter";
-        request.Headers["x-router"] = "complexsearch.kugou.com";
-        return SendAsync(request, cancellationToken);
+        return InvokeRouteAsync("/search", D(
+            ("type", SearchTypeToWireName(type)),
+            ("keyword", keywords),
+            ("page", page),
+            ("pagesize", pageSize)), cancellationToken: cancellationToken);
     }
 
     public Task<KugouResponse> SearchPublicSongsAsync(string keywords, int page = 1, int pageSize = 30, CancellationToken cancellationToken = default)
@@ -551,13 +540,14 @@ public partial class KugouLiteClient
 
         var request = new KugouRequest
         {
-            BaseUri = new Uri("http://tracker.kugou.com"),
+            BaseUri = new Uri("http://gateway.kugou.com"),
             Path = "/v6/priv_url",
             Method = HttpMethod.Post,
             Body = body,
             EncryptType = KugouEncryptType.Android
         };
         request.Cookies["dfid"] = dfid;
+        request.Headers["x-router"] = "tracker.kugou.com";
         return await SendAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
@@ -1144,9 +1134,12 @@ public partial class KugouLiteClient
     }
 
     public Task<KugouResponse> LoginByPasswordAsync(string username, string password, CancellationToken cancellationToken = default)
+        => LoginByPasswordAsync(username, password, string.Empty, cancellationToken);
+
+    public Task<KugouResponse> LoginByPasswordAsync(string username, string password, string code, CancellationToken cancellationToken = default)
     {
         var dateNow = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var encrypt = KugouCrypto.AesEncryptHex(D(("pwd", password), ("code", string.Empty), ("clienttime_ms", dateNow)));
+        var encrypt = KugouCrypto.AesEncryptHex(D(("pwd", password), ("code", code), ("clienttime_ms", dateNow)));
         var body = D(
             ("plat", 1),
             ("support_multi", 1),
@@ -1154,6 +1147,7 @@ public partial class KugouLiteClient
             ("t1", "562a6f12a6e803453647d16a08f5f0c2ff7eee692cba2ab74cc4c8ab47fc467561a7c6b586ce7dc46a63613b246737c03a1dc8f8d162d8ce1d2c71893d19f1d4b797685a4c6d3d81341cbde65e488c4829a9b4d42ef2df470eb102979fa5adcdd9b4eecfea8b909ff7599abeb49867640f10c3c70fc444effca9d15db44a9a6c907731e2bb0f22cd9b3536380169995693e5f0e2424e3378097d3813186e3fe96bbe7023808a0981b4e2b6135a76faac"),
             ("t2", "31c4daf4cf480169ccea1cb7d4a209295865a9d2b788510301694db229b87807469ea0d41b4d4b9173c2151da7294aeebfc9738df154bbdf11a4e117bb5dff6a3af8ce5ce333e681c1f29a44038f27567d58992eb81283e080778ac77db1400fdf49b7cf7e26be2e5af4da7830cc3be4"),
             ("t3", "MCwwLDAsMCwwLDAsMCwwLDA="),
+            ("dev", CookieStore.Get("KUGOU_API_DEV")),
             ("username", username),
             ("params", encrypt.CipherHex),
             ("pk", KugouCrypto.RsaRawEncryptHex(D(("clienttime_ms", dateNow), ("key", encrypt.Key))).ToUpperInvariant()));

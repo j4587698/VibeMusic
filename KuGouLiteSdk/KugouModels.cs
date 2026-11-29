@@ -68,6 +68,7 @@ public sealed class KugouRequest
     public KugouEncryptType EncryptType { get; set; } = KugouEncryptType.Android;
     public bool EncryptKey { get; set; }
     public bool ClearDefaultParams { get; set; }
+    public bool ClearDefaultHeaders { get; set; }
     public bool NotSignature { get; set; }
     public bool IncludeCookieHeader { get; set; }
 }

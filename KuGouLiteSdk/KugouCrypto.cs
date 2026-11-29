@@ -220,11 +220,11 @@ internal static class KugouCrypto
         return Encoding.UTF8.GetString(decryptor.TransformFinalBlock(cipher, 0, cipher.Length));
     }
 
-    public static string RsaRawEncryptHex(object data)
+    public static string RsaRawEncryptHex(object data, string? publicKeyPem = null)
     {
         var payload = NormalizeBuffer(data);
         using var rsa = RSA.Create();
-        rsa.ImportFromPem(KugouConstants.PublicLiteRsaKey);
+        rsa.ImportFromPem(publicKeyPem ?? KugouConstants.PublicLiteRsaKey);
         var parameters = rsa.ExportParameters(false);
         var keyLength = parameters.Modulus!.Length;
         if (payload.Length > keyLength)
@@ -239,7 +239,8 @@ internal static class KugouCrypto
         var exponent = new BigInteger(parameters.Exponent!, isUnsigned: true, isBigEndian: true);
         var message = new BigInteger(padded, isUnsigned: true, isBigEndian: true);
         var encrypted = BigInteger.ModPow(message, exponent, modulus);
-        return encrypted.ToString("x", CultureInfo.InvariantCulture).PadLeft(keyLength * 2, '0');
+        return Convert.ToHexString(encrypted.ToByteArray(isUnsigned: true, isBigEndian: true))
+            .PadLeft(keyLength * 2, '0').ToLowerInvariant();
     }
 
     public static string RsaPkcs1EncryptHex(object data)
@@ -337,10 +338,16 @@ internal static class KugouCrypto
         return Md5Hex($"{hash}{KugouConstants.LiteSignKeySalt}{appid}{mid}{userid ?? "0"}");
     }
 
+    public static string SignCloudKey(string hash, int pid) =>
+        Md5Hex($"musicclound{hash}{pid}ebd1ac3134c880bda6a2194537843caa0162e2e7");
+
     public static string SignParamsKey(long data, int appid = KugouConstants.LiteAppId, int clientVersion = KugouConstants.LiteClientVersion)
     {
-        return Md5Hex($"{appid}{KugouConstants.AndroidSignatureSalt}{clientVersion}{data}");
+        return SignParamsKey(data.ToString(CultureInfo.InvariantCulture), appid, clientVersion);
     }
+
+    public static string SignParamsKey(string data, int appid = KugouConstants.LiteAppId, int clientVersion = KugouConstants.LiteClientVersion) =>
+        Md5Hex($"{appid}{KugouConstants.AndroidSignatureSalt}{clientVersion}{data}");
 
     public static string DecodeKrcOrBase64Lyric(string contentBase64, bool isLrcOrText)
     {
