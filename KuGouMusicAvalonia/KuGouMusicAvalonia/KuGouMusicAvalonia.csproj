@@ -17,6 +17,7 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Material.Icons.Avalonia" />
     <PackageReference Include="QRCoder" />
+    <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SimpleAudioPlayer" />
     <PackageReference Include="TinyDb" />
   </ItemGroup>

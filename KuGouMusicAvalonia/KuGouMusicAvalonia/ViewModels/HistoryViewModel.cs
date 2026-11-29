@@ -53,6 +53,12 @@ public partial class HistoryViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void Back()
+    {
+        ShellNavigationService.Instance.GoBack();
+    }
+
+    [RelayCommand]
     private async Task PlaySongAsync(KugouSong song)
     {
         if (song is null) return;

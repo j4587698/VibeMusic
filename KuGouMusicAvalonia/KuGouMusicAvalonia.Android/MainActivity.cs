@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.OS;
 using Avalonia;
 using Avalonia.Android;
+using Avalonia.Media;
 using Android.Content;
 using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
@@ -35,6 +36,12 @@ public class MainActivity : AvaloniaMainActivity, IServiceConnection
         InitializeUpdateSupport();
 
         base.OnCreate(savedInstanceState);
+        // TODO: Remove this workaround when https://github.com/AvaloniaUI/Avalonia/issues/21861 is fixed.
+        if (!FontManager.Current.TryMatchCharacter('中', FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
+                null, System.Globalization.CultureInfo.CurrentUICulture, out _))
+        {
+            global::Android.Util.Log.Warn("VibeMusic", "Could not initialize the system CJK font fallback.");
+        }
         PlatformApplicationService.ExitApplication = FinishAndRemoveTask;
 
         EnsureNotificationPermission();

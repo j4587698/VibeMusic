@@ -1,0 +1,241 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:KuGouMusicAvalonia.ViewModels"
+             xmlns:controls="using:KuGouMusicAvalonia.Controls"
+             xmlns:lumina="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:kugou="clr-namespace:KuGou.Lite;assembly=KuGouLiteSdk"
+             xmlns:converters="using:KuGouMusicAvalonia.Converters"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="KuGouMusicAvalonia.Views.AlbumDetailView"
+             x:DataType="vm:AlbumDetailViewModel"
+             x:CompileBindings="True">
+  <controls:PageInsetListBox ItemsSource="{Binding PageItems}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             BasePadding="0"
+                             Focusable="False"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+    <ListBox.ItemsPanel>
+      <ItemsPanelTemplate>
+        <VirtualizingStackPanel />
+      </ItemsPanelTemplate>
+    </ListBox.ItemsPanel>
+    <ListBox.Styles>
+      <Style Selector="ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </ControlTemplate>
+        </Setter>
+      </Style>
+    </ListBox.Styles>
+
+    <ListBox.DataTemplates>
+      <DataTemplate DataType="vm:AlbumDetailHeaderSection">
+        <StackPanel Margin="12,4,12,16" Spacing="16">
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,-8">
+            <Button Classes="Ghost Icon" Width="36" Height="36" CornerRadius="18"
+                    Padding="0" ToolTip.Tip="返回" AutomationProperties.Name="返回"
+                    Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).BackCommand}"
+                    lumina:LuminaButton.IconSize="22">
+              <icons:MaterialIcon Kind="ArrowLeft" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+            </Button>
+            <TextBlock Text="专辑详情" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </StackPanel>
+          <Border CornerRadius="22" Background="{DynamicResource MusicHeroGradient}" ClipToBounds="True" MinHeight="188" BoxShadow="{DynamicResource MusicFloatingShadow}">
+            <Grid Margin="18" ColumnDefinitions="112,*" ColumnSpacing="16">
+              <Border Width="104" Height="104" CornerRadius="18" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True" BoxShadow="{DynamicResource MusicSoftShadow}" VerticalAlignment="Center">
+                <lumina:LuminaImage Source="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" PlaceholderContent=" " ErrorContent=" " />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" MinWidth="0">
+                <TextBlock Text="ALBUM" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MusicPrimaryBrush}" />
+                <lumina:LuminaAutoScrollText Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).Title}" FontSize="26" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" HorizontalAlignment="Stretch" />
+                <TextBlock Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).SingerName}" FontSize="14" Foreground="{DynamicResource MusicTextSoftBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).MetaText}" FontSize="12" Foreground="{DynamicResource MusicTextMutedBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).Intro}" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" MaxLines="2" IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).HasIntro}" />
+                <WrapPanel Margin="0,4,0,0">
+                  <Button Classes="Primary Icon" Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PlayAllCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource MusicPrimaryGradient}" Padding="0" Margin="0,0,10,10" ToolTip.Tip="播放全部" lumina:LuminaButton.IconSize="22">
+                    <icons:MaterialIcon Kind="Play" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+                  </Button>
+                  <Button Classes="Ghost Icon" Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).QueueAllCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0" Margin="0,0,10,10" ToolTip.Tip="加入队列" lumina:LuminaButton.IconSize="22">
+                    <icons:MaterialIcon Kind="PlaylistMusic" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                  </Button>
+                  <Button Classes="Ghost Icon" Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).ToggleCommentsCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0" Margin="0,0,10,10" ToolTip.Tip="专辑评论" AutomationProperties.Name="专辑评论" lumina:LuminaButton.IconSize="22">
+                    <icons:MaterialIcon Kind="CommentOutline" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                  </Button>
+                </WrapPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border CornerRadius="16" Padding="14" Background="{DynamicResource MusicSurfaceBrush}"
+                  BorderBrush="{DynamicResource MusicOutlineBrush}" BorderThickness="1" MaxHeight="420"
+                  IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).IsCommentsOpen}">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="专辑评论" FontSize="18" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
+                  <TextBlock Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).Title}"
+                             FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="Ghost Icon" Width="36" Height="36"
+                        IsEnabled="{Binding !$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).IsLoadingComments}"
+                        Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).RefreshCommentsCommand}"
+                        ToolTip.Tip="刷新评论" lumina:LuminaButton.IconSize="20">
+                  <lumina:LuminaButton.Icon>
+                    <icons:MaterialIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                  </lumina:LuminaButton.Icon>
+                </Button>
+                <Button Grid.Column="2" Classes="Ghost Icon" Width="36" Height="36"
+                        Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).ToggleCommentsCommand}"
+                        ToolTip.Tip="关闭评论" lumina:LuminaButton.IconSize="20">
+                  <lumina:LuminaButton.Icon>
+                    <icons:MaterialIcon Kind="Close" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                  </lumina:LuminaButton.Icon>
+                </Button>
+              </Grid>
+              <Grid Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="8">
+                <ScrollViewer MaxHeight="250" VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).Comments}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="kugou:KugouComment">
+                        <StackPanel Spacing="6">
+                          <Border Background="{DynamicResource MusicGlassBrush}" CornerRadius="12" Padding="10">
+                            <StackPanel Spacing="5">
+                              <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBlock Text="{Binding UserName}" FontSize="12" FontWeight="Bold"
+                                           Foreground="{DynamicResource MusicPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding Time}" FontSize="10"
+                                           Foreground="{DynamicResource MusicTextMutedBrush}" />
+                                <Button Grid.Column="2" Classes="Ghost" Padding="4,2"
+                                        Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).OpenCommentThreadCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="查看回复" AutomationProperties.Name="查看回复">
+                                  <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <icons:MaterialIcon Kind="ChevronDown" Width="15" Height="15"
+                                                        Foreground="{DynamicResource MusicTextSoftBrush}">
+                                      <icons:MaterialIcon.IsVisible>
+                                        <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}" ConverterParameter="invert">
+                                          <Binding Path="Id" />
+                                          <Binding Path="Tid" />
+                                          <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                          <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                        </MultiBinding>
+                                      </icons:MaterialIcon.IsVisible>
+                                    </icons:MaterialIcon>
+                                    <icons:MaterialIcon Kind="ChevronUp" Width="15" Height="15"
+                                                        Foreground="{DynamicResource MusicTextSoftBrush}">
+                                      <icons:MaterialIcon.IsVisible>
+                                        <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}">
+                                          <Binding Path="Id" />
+                                          <Binding Path="Tid" />
+                                          <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                          <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                        </MultiBinding>
+                                      </icons:MaterialIcon.IsVisible>
+                                    </icons:MaterialIcon>
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource MusicTextSoftBrush}">
+                                      <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}" ConverterParameter="label">
+                                          <Binding Path="Id" />
+                                          <Binding Path="Tid" />
+                                          <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                          <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                        </MultiBinding>
+                                      </TextBlock.Text>
+                                    </TextBlock>
+                                  </StackPanel>
+                                </Button>
+                              </Grid>
+                              <TextBlock Text="{Binding Content}" FontSize="13" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                          </Border>
+                          <ContentControl Content="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread}">
+                            <ContentControl.IsVisible>
+                              <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}">
+                                <Binding Path="Id" />
+                                <Binding Path="Tid" />
+                                <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                <Binding Path="$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentThread.IsOpen" />
+                              </MultiBinding>
+                            </ContentControl.IsVisible>
+                          </ContentControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+                <Button Grid.Row="1" Classes="Ghost Icon" Width="36" Height="36" HorizontalAlignment="Center"
+                        IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CanLoadMoreComments}"
+                        Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).LoadMoreCommentsCommand}"
+                        ToolTip.Tip="加载更多评论" lumina:LuminaButton.IconSize="20">
+                  <lumina:LuminaButton.Icon>
+                    <icons:MaterialIcon Kind="ChevronDown" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                  </lumina:LuminaButton.Icon>
+                </Button>
+              </Grid>
+              <StackPanel Grid.Row="2" Spacing="8">
+                <TextBlock Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentStatus}"
+                           FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CommentDraft}"
+                           PlaceholderText="写下你对这张专辑的评论" MaxLength="500" AcceptsReturn="True"
+                           TextWrapping="Wrap" MinHeight="44" MaxHeight="90" />
+                  <Button Grid.Column="1" Classes="Primary Icon" Width="40" Height="40" CornerRadius="20"
+                          VerticalAlignment="Bottom"
+                          IsEnabled="{Binding !$parent[UserControl].((vm:AlbumDetailViewModel)DataContext).IsSendingComment}"
+                          Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).SendCommentCommand}"
+                          ToolTip.Tip="发表评论" lumina:LuminaButton.IconSize="22">
+                    <lumina:LuminaButton.Icon>
+                      <icons:MaterialIcon Kind="Send" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+                    </lumina:LuminaButton.Icon>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Text="专辑歌曲" FontSize="22" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
+              <TextBlock Text="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).StatusMessage}" FontSize="13" Foreground="{DynamicResource MusicTextSoftBrush}" />
+            </StackPanel>
+            <ProgressBar Grid.Column="1" IsIndeterminate="True" IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).IsLoading}" Width="130" Height="4" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </DataTemplate>
+
+      <DataTemplate DataType="kugou:KugouSong">
+        <controls:MusicSongItem ItemBackground="{DynamicResource MusicSurfaceBrush}"
+                                ItemBorderBrush="{DynamicResource LuminaDividerBrush}"
+                                PlayCommand="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).PlaySongCommand}"
+                                AddToQueueCommand="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).AddSongToQueueCommand}"
+                                DownloadCommand="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).DownloadSongCommand}" />
+      </DataTemplate>
+
+      <DataTemplate DataType="vm:AlbumDetailFooterSection">
+        <StackPanel HorizontalAlignment="Center" Spacing="10" Margin="12,8,12,30">
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).IsLoadingMore}" Width="130" Height="4" />
+          <Button Classes="Ghost" Command="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).LoadMoreCommand}" IsVisible="{Binding $parent[UserControl].((vm:AlbumDetailViewModel)DataContext).CanLoadMore}" Height="38" CornerRadius="19" Background="{DynamicResource MusicSurfaceHighBrush}" Padding="18,0">
+            <TextBlock Text="加载更多歌曲" FontWeight="Bold" Foreground="{DynamicResource MusicTextBrush}" />
+          </Button>
+        </StackPanel>
+      </DataTemplate>
+    </ListBox.DataTemplates>
+  </controls:PageInsetListBox>
+</UserControl>

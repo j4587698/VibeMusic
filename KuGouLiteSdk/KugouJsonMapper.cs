@@ -269,7 +269,21 @@ internal static partial class KugouJsonMapper
             Get(baseObj, "album_audio_id"),
             Get(baseObj, "audio_id"),
             Get(audioInfo, "audio_id")));
-        var fileId = ParseOptionalLong(Pick(Get(record, "fileid"), Get(record, "file_id"), Get(record, "Audioid"), Get(record, "audio_id"), Get(audioInfo, "audio_id")));
+        var fileId = kind == KugouSongMapKind.Cloud
+            ? ParseOptionalLong(Pick(
+                Get(record, "fileid"),
+                Get(record, "file_id"),
+                Get(record, "kv_id"),
+                Get(record, "kvid"),
+                Get(record, "kvId"),
+                Get(baseObj, "fileid"),
+                Get(baseObj, "file_id"),
+                Get(baseObj, "kv_id"),
+                Get(baseObj, "kvid"),
+                Get(baseObj, "kvId")))
+            : kind == KugouSongMapKind.Playlist
+                ? ParseOptionalLong(Pick(Get(record, "fileid"), Get(record, "file_id")))
+                : ParseOptionalLong(Pick(Get(record, "fileid"), Get(record, "file_id"), Get(record, "Audioid"), Get(record, "audio_id"), Get(audioInfo, "audio_id")));
         var privilege = ParseOptionalInt(Pick(Get(record, "AlbumPrivilege"), Get(record, "privilege"), Get(audioInfo, "privilege"), Get(copyright, "privilege"), Get(privilegeDownload, "privilege")));
         var payType = ParseOptionalInt(Pick(Get(record, "PayType"), Get(record, "pay_type"), Get(record, "payType"), Get(deprecated, "pay_type")));
         var oldCpy = ParseOptionalInt(Pick(Get(record, "OldCpy"), Get(record, "old_cpy"), Get(record, "media_old_cpy"), Get(record, "mediaOldCpy"), Get(deprecated, "old_cpy")));
@@ -342,6 +356,7 @@ internal static partial class KugouJsonMapper
             UpdateTime = ParseOptionalInt(Get(record, "update_time")),
             Source = ParseInt(Pick(Get(record, "source"), Node(1))),
             Type = ParseOptionalInt(Get(record, "type")),
+            Sort = ParseInt(Get(record, "sort")),
             IsDefault = ParseInt(Pick(Get(record, "is_def"), Get(record, "is_default"))) is 1 or 2,
             OriginalId = originalId
         };

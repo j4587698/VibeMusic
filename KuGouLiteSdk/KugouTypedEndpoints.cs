@@ -185,7 +185,6 @@ public sealed partial class KugouLiteClient
             ("listid", listid),
             ("userid", CookieStore.Get("userid") ?? "0"),
             ("area_code", 1),
-            ("show_relate_goods", 0),
             ("pagesize", pageSize),
             ("allplatform", 1),
             ("show_cover", 1),
@@ -331,27 +330,83 @@ public sealed partial class KugouLiteClient
         return KugouJsonMapper.ToListResult(response, item => KugouJsonMapper.MapVideo(item) ?? new KugouVideo());
     }
 
-    public async Task<KugouListResult<KugouComment>> GetMusicCommentsTypedAsync(string mixSongId, int page = 1, int pageSize = 30, bool showClassify = false, bool showHotwordList = false, int sort = 2, CancellationToken cancellationToken = default)
+    public async Task<KugouListResult<KugouComment>> GetMusicCommentsTypedAsync(string mixSongId, int page = 1, int pageSize = 30, CancellationToken cancellationToken = default)
     {
-        var response = await InvokeRouteAsync("/comment/music", D(("mixsongid", mixSongId), ("page", page), ("pagesize", pageSize), ("show_classify", showClassify ? 1 : 0), ("show_hotword_list", showHotwordList ? 1 : 0), ("sort", sort)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        var response = await InvokeRouteAsync("/comment/music", D(
+            ("mixsongid", mixSongId),
+            ("ver", 6),
+            ("need_show_image", 1),
+            ("p", Math.Max(1, page)),
+            ("pagesize", pageSize > 0 ? pageSize : 30),
+            ("show_classify", 1),
+            ("show_hotword_list", 1),
+            ("extdata", "0"),
+            ("code", SongCommentCode)), cancellationToken: cancellationToken).ConfigureAwait(false);
         return KugouJsonMapper.ToCommentListResult(response);
     }
 
-    public async Task<KugouListResult<KugouComment>> GetPlaylistCommentsTypedAsync(string id, int page = 1, int pageSize = 30, bool showClassify = false, bool showHotwordList = false, CancellationToken cancellationToken = default)
+    public async Task<KugouListResult<KugouComment>> GetPlaylistCommentsTypedAsync(string id, int page = 1, int pageSize = 30, CancellationToken cancellationToken = default)
     {
-        var response = await InvokeRouteAsync("/comment/playlist", D(("id", id), ("page", page), ("pagesize", pageSize), ("show_classify", showClassify ? 1 : 0), ("show_hotword_list", showHotwordList ? 1 : 0)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        var response = await InvokeRouteAsync("/comment/playlist", D(
+            ("childrenid", id),
+            ("need_show_image", 1),
+            ("p", Math.Max(1, page)),
+            ("pagesize", pageSize > 0 ? pageSize : 30),
+            ("show_classify", 1),
+            ("show_hotword_list", 1),
+            ("code", PlaylistCommentCode),
+            ("content_type", 0),
+            ("tag", 5)), cancellationToken: cancellationToken).ConfigureAwait(false);
         return KugouJsonMapper.ToCommentListResult(response);
     }
 
-    public async Task<KugouListResult<KugouComment>> GetAlbumCommentsTypedAsync(string id, int page = 1, int pageSize = 30, bool showClassify = false, bool showHotwordList = false, CancellationToken cancellationToken = default)
+    public async Task<KugouListResult<KugouComment>> GetAlbumCommentsTypedAsync(string id, int page = 1, int pageSize = 30, bool showClassify = true, bool showHotwordList = true, CancellationToken cancellationToken = default)
     {
-        var response = await InvokeRouteAsync("/comment/album", D(("id", id), ("page", page), ("pagesize", pageSize), ("show_classify", showClassify ? 1 : 0), ("show_hotword_list", showHotwordList ? 1 : 0)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        var response = await InvokeRouteAsync("/comment/album", D(
+            ("childrenid", id),
+            ("need_show_image", 1),
+            ("p", Math.Max(1, page)),
+            ("pagesize", pageSize > 0 ? pageSize : 30),
+            ("show_classify", showClassify ? 1 : 0),
+            ("show_hotword_list", showHotwordList ? 1 : 0),
+            ("code", AlbumCommentCode)), cancellationToken: cancellationToken).ConfigureAwait(false);
         return KugouJsonMapper.ToCommentListResult(response);
     }
 
     public async Task<KugouListResult<KugouComment>> GetFloorCommentsTypedAsync(string specialId, string tid, string? mixSongId = null, string? code = null, string? resourceType = null, int page = 1, int pageSize = 30, CancellationToken cancellationToken = default)
     {
-        var response = await InvokeRouteAsync("/comment/floor", D(("special_id", specialId), ("tid", tid), ("mixsongid", mixSongId), ("code", code), ("resource_type", resourceType), ("page", page), ("pagesize", pageSize)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        ArgumentException.ThrowIfNullOrWhiteSpace(specialId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tid);
+
+        var normalizedType = resourceType?.Trim().ToLowerInvariant();
+        var commentCode = code ?? (normalizedType switch
+        {
+            "album" => AlbumCommentCode,
+            "playlist" => PlaylistCommentCode,
+            _ => SongCommentCode
+        });
+        var usesCommentService = normalizedType is "album" or "playlist" ||
+            commentCode is AlbumCommentCode or PlaylistCommentCode;
+        var request = new KugouRequest
+        {
+            Path = usesCommentService
+                ? "/m.comment.service/v1/hot_replylist"
+                : "/mcomment/v1/hot_replylist",
+            Method = HttpMethod.Post,
+            EncryptType = KugouEncryptType.Android
+        };
+        Copy(D(
+            ("childrenid", specialId),
+            ("need_show_image", 1),
+            ("p", Math.Max(1, page)),
+            ("pagesize", pageSize > 0 ? pageSize : 30),
+            ("show_classify", 1),
+            ("show_hotword_list", 1),
+            ("code", commentCode),
+            ("tid", tid),
+            ("mixsongid", mixSongId)), request.Params);
+
+        var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         return KugouJsonMapper.ToCommentListResult(response);
     }
 
@@ -359,6 +414,12 @@ public sealed partial class KugouLiteClient
     {
         var response = await GetUserDetailAsync(cancellationToken).ConfigureAwait(false);
         return KugouJsonMapper.ToFirstResult(response, KugouJsonMapper.MapUser);
+    }
+
+    public async Task<KugouListResult<KugouArtist>> GetFollowedArtistsTypedAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await InvokeRouteAsync("/user/follow", cancellationToken: cancellationToken).ConfigureAwait(false);
+        return KugouJsonMapper.ToListResult(response, KugouJsonMapper.MapArtist);
     }
 
     public async Task<KugouListResult<KugouSong>> GetUserHistoryTypedAsync(string? bp = null, CancellationToken cancellationToken = default)
@@ -416,6 +477,14 @@ public sealed partial class KugouLiteClient
         if (string.IsNullOrWhiteSpace(song.Hash))
         {
             throw new ArgumentException("Song hash is required to resolve audio url.", nameof(song));
+        }
+
+        if (string.Equals(song.Source, "cloud", StringComparison.OrdinalIgnoreCase))
+        {
+            var cloudResult = await GetCloudSongUrlTypedAsync(song.Hash, cancellationToken).ConfigureAwait(false);
+            return new KugouResolvedAudioSource(
+                cloudResult.Data?.Url ?? string.Empty, null, "none", cloudResult.Raw,
+                cloudResult.Data?.EnEkey, cloudResult.Data?.FileSize ?? 0);
         }
 
         var albumId = long.TryParse(song.AlbumId, out var parsedAlbumId) ? parsedAlbumId : 0;
