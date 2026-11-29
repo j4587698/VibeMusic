@@ -5,6 +5,7 @@
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
     <AppIcon>AppIcon</AppIcon>
     <Nullable>enable</Nullable>
+    <PublishAot>true</PublishAot>
   </PropertyGroup>
 
   <ItemGroup>

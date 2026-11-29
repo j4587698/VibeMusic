@@ -70,6 +70,14 @@ dotnet build KuGouMusicAvalonia/KuGouMusicAvalonia.Desktop/KuGouMusicAvalonia.De
 
 macOS 桌面版的系统媒体控制桥接需要在 macOS 上使用 Xcode 或 Xcode 命令行工具编译；发布 macOS 版本时也应在 macOS 上构建。
 
+iOS 项目默认启用 Native AOT。发布真机版本：
+
+```powershell
+dotnet publish KuGouMusicAvalonia/KuGouMusicAvalonia.iOS/KuGouMusicAvalonia.iOS.csproj -c Release -r ios-arm64
+```
+
+安装到真机需要在 Xcode 中配置有效的 Apple 开发者签名证书和与应用标识匹配的描述文件，并为发布配置相应的签名信息。
+
 ## 📸 界面预览
 
 ### 🎵 首页推荐
