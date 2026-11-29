@@ -46,6 +46,15 @@
     <ListBox.DataTemplates>
       <DataTemplate DataType="vm:CloudHeaderSection">
         <StackPanel Margin="12,0,12,16" Spacing="16">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="Ghost Icon" Width="36" Height="36" CornerRadius="18"
+                    Padding="0" ToolTip.Tip="返回" AutomationProperties.Name="返回"
+                    Command="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).BackCommand}"
+                    lumina:LuminaButton.IconSize="22">
+              <icons:MaterialIcon Kind="ArrowLeft" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+            </Button>
+            <TextBlock Text="云盘/收藏" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </StackPanel>
           <Border Padding="4,14,4,6" Background="Transparent">
             <Grid ColumnDefinitions="112,*" ColumnSpacing="16">
               <Border Width="112" Height="112" CornerRadius="16" Background="{DynamicResource MusicSurfaceHighBrush}" ClipToBounds="True" BoxShadow="0 8 32 0 #33000000">
@@ -66,6 +75,12 @@
                   <Button Classes="Outline Icon" Width="38" Height="38" CornerRadius="19" Padding="0" Command="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).RefreshCommand}" ToolTip.Tip="刷新" Margin="0,0,10,10" lumina:LuminaButton.IconSize="22">
                     <icons:MaterialIcon Kind="Sync" Width="22" Height="22" />
                   </Button>
+                  <Button Classes="Outline Icon" Width="38" Height="38" CornerRadius="19" Padding="0" Command="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).MatchLocalAudioCommand}" ToolTip.Tip="匹配本地音频（不上传文件）" Margin="0,0,10,10" lumina:LuminaButton.IconSize="22">
+                    <icons:MaterialIcon Kind="Magnify" Width="22" Height="22" />
+                  </Button>
+                  <Button Classes="Primary Icon" Width="38" Height="38" CornerRadius="19" Padding="0" Background="{DynamicResource MusicPrimaryGradient}" Command="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).UploadAudioCommand}" ToolTip.Tip="上传本地音频到云盘" Margin="0,0,10,10" lumina:LuminaButton.IconSize="22">
+                    <icons:MaterialIcon Kind="CloudUpload" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+                  </Button>
                 </WrapPanel>
               </StackPanel>
             </Grid>
@@ -78,6 +93,8 @@
                                 ItemBorderBrush="{DynamicResource LuminaDividerBrush}"
                                 PlayCommand="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).PlaySongCommand}"
                                 AddToQueueCommand="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).AddSongToQueueCommand}"
+                                CloudDeleteCommand="{Binding $parent[UserControl].((vm:CloudViewModel)DataContext).DeleteSongCommand}"
+                                ShowCloudDeleteButton="True"
                                 ShowDownloadButton="False" />
       </DataTemplate>
 

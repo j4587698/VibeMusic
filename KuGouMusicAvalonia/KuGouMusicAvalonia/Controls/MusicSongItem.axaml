@@ -69,6 +69,14 @@
             <icons:MaterialIcon Kind="PlaylistMusic" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
           </lumina:LuminaButton.Icon>
         </Button>
+        <Button Classes="Ghost Icon" Width="32" Height="32" CornerRadius="16" ToolTip.Tip="从云盘删除"
+                IsVisible="{Binding ShowCloudDeleteButton, ElementName=Root}"
+                Command="{Binding CloudDeleteCommand, ElementName=Root}"
+                CommandParameter="{Binding}" lumina:LuminaButton.IconSize="18">
+          <lumina:LuminaButton.Icon>
+            <icons:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </lumina:LuminaButton.Icon>
+        </Button>
         <lumina:LuminaPopConfirm Classes="Danger"
                                  PopupHeader="从歌单移除？"
                                  PopupContent="只会从当前歌单移除，不会删除云盘或本地文件。"

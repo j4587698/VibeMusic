@@ -53,6 +53,24 @@ public partial class MusicSongItem : UserControl
         set => SetValue(AddToQueueCommandProperty, value);
     }
 
+    public static readonly StyledProperty<ICommand?> CloudDeleteCommandProperty =
+        AvaloniaProperty.Register<MusicSongItem, ICommand?>(nameof(CloudDeleteCommand));
+
+    public ICommand? CloudDeleteCommand
+    {
+        get => GetValue(CloudDeleteCommandProperty);
+        set => SetValue(CloudDeleteCommandProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> ShowCloudDeleteButtonProperty =
+        AvaloniaProperty.Register<MusicSongItem, bool>(nameof(ShowCloudDeleteButton));
+
+    public bool ShowCloudDeleteButton
+    {
+        get => GetValue(ShowCloudDeleteButtonProperty);
+        set => SetValue(ShowCloudDeleteButtonProperty, value);
+    }
+
     public static readonly StyledProperty<ICommand?> RemoveFromPlaylistCommandProperty =
         AvaloniaProperty.Register<MusicSongItem, ICommand?>(nameof(RemoveFromPlaylistCommand));
 
