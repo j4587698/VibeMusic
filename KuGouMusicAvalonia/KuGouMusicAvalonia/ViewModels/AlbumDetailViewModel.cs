@@ -31,10 +31,33 @@ public partial class AlbumDetailViewModel : ViewModelBase
     private const int PageSize = 30;
     private int _currentPage;
     private int _totalSongs;
+    private int _commentsPage;
+    private long? _commentsAlbumId;
 
     public KugouAlbum Album { get; private set; }
     public ObservableCollection<KugouSong> Songs { get; } = new();
+    public ObservableCollection<KugouComment> Comments { get; } = new();
     public ObservableCollection<object> PageItems { get; } = new();
+    public CommentThreadViewModel CommentThread { get; } = new();
+
+    [ObservableProperty]
+    private bool _isCommentsOpen;
+
+    [ObservableProperty]
+    private bool _isLoadingComments;
+
+    [ObservableProperty]
+    private bool _isSendingComment;
+
+    [ObservableProperty]
+    private string _commentDraft = string.Empty;
+
+    [ObservableProperty]
+    private string _commentStatus = string.Empty;
+
+    [ObservableProperty]
+    private bool _canLoadMoreComments;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanLoadMore))]
     private bool _isLoading;
@@ -123,6 +146,144 @@ public partial class AlbumDetailViewModel : ViewModelBase
     private void Back()
     {
         ShellNavigationService.Instance.GoBack();
+    }
+
+    [RelayCommand]
+    private async Task ToggleCommentsAsync()
+    {
+        if (IsCommentsOpen)
+        {
+            IsCommentsOpen = false;
+            return;
+        }
+
+        if (Album.Id <= 0)
+        {
+            CommentStatus = "专辑缺少评论所需的 ID";
+            IsCommentsOpen = true;
+            return;
+        }
+
+        IsCommentsOpen = true;
+        if (_commentsAlbumId != Album.Id)
+            Comments.Clear();
+        _commentsPage = 0;
+        await LoadCommentsAsync(replace: true);
+    }
+
+    [RelayCommand]
+    private async Task RefreshCommentsAsync()
+    {
+        if (IsLoadingComments) return;
+        _commentsPage = 0;
+        await LoadCommentsAsync(replace: true);
+    }
+
+    private async Task LoadCommentsAsync(bool replace = false)
+    {
+        var albumId = Album.Id;
+        if (albumId <= 0)
+        {
+            CommentStatus = "专辑缺少评论所需的 ID";
+            CanLoadMoreComments = false;
+            return;
+        }
+        if (IsLoadingComments) return;
+
+        IsLoadingComments = true;
+        var page = replace ? 1 : _commentsPage + 1;
+        CommentStatus = "正在加载专辑评论";
+        try
+        {
+            var result = await MusicService.Client.GetAlbumCommentsTypedAsync(albumId.ToString(), page, PageSize);
+            MusicService.EnsureResponseSuccess(result.Raw, "获取专辑评论失败");
+            if (albumId != Album.Id)
+            {
+                CommentStatus = "专辑已变化，请重新加载评论";
+                return;
+            }
+
+            if (replace) Comments.Clear();
+            foreach (var comment in result.Items) Comments.Add(comment);
+            _commentsPage = page;
+            _commentsAlbumId = albumId;
+            CanLoadMoreComments = Comments.Count < result.Total || result.Items.Count == PageSize;
+            CommentStatus = Comments.Count == 0 ? "这张专辑还没有评论" : $"共 {result.Total} 条评论";
+        }
+        catch (System.Exception ex)
+        {
+            CommentStatus = $"加载评论失败：{ex.Message}";
+            CanLoadMoreComments = false;
+        }
+        finally
+        {
+            IsLoadingComments = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadMoreCommentsAsync()
+    {
+        if (!IsLoadingComments && CanLoadMoreComments)
+            await LoadCommentsAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenCommentThreadAsync(KugouComment comment)
+    {
+        if (comment is null || Album.Id <= 0) return;
+        await CommentThread.ToggleAsync(comment, "album", Album.Id.ToString(), Title);
+    }
+
+    [RelayCommand]
+    private async Task SendCommentAsync()
+    {
+        var content = CommentDraft.Trim();
+        if (content.Length == 0)
+        {
+            CommentStatus = "评论内容不能为空";
+            return;
+        }
+        if (content.Length > 500)
+        {
+            CommentStatus = "评论不能超过 500 个字符";
+            return;
+        }
+        if (Album.Id <= 0)
+        {
+            CommentStatus = "专辑缺少评论所需的 ID";
+            return;
+        }
+        if (!MusicService.IsLoggedIn)
+        {
+            CommentStatus = "请先登录酷狗账号，再发表评论";
+            return;
+        }
+        if (IsLoadingComments || IsSendingComment) return;
+
+        IsSendingComment = true;
+        try
+        {
+            var response = await MusicService.Client.InvokeRouteAsync("/comment/album/send", new System.Collections.Generic.Dictionary<string, object?>
+            {
+                ["album_id"] = Album.Id.ToString(),
+                ["name"] = Title,
+                ["content"] = content
+            });
+            MusicService.EnsureResponseSuccess(response, "发表评论失败");
+            CommentDraft = string.Empty;
+            CommentStatus = "评论已提交";
+            _commentsPage = 0;
+            await LoadCommentsAsync(replace: true);
+        }
+        catch (System.Exception ex)
+        {
+            CommentStatus = $"发表评论失败：{ex.Message}";
+        }
+        finally
+        {
+            IsSendingComment = false;
+        }
     }
 
     [RelayCommand]

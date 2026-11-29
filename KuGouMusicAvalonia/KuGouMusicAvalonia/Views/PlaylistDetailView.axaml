@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:KuGouMusicAvalonia.ViewModels"
              xmlns:services="using:KuGouMusicAvalonia.Services"
+             xmlns:converters="using:KuGouMusicAvalonia.Converters"
              xmlns:controls="using:KuGouMusicAvalonia.Controls"
              xmlns:lumina="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
@@ -166,6 +167,11 @@
                       <icons:MaterialIcon Kind="ShareVariant" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
                     </Button>
                     <Button Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
+                            ToolTip.Tip="歌单评论" AutomationProperties.Name="歌单评论" lumina:LuminaButton.IconSize="22"
+                            Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).TogglePlaylistCommentsCommand}">
+                      <icons:MaterialIcon Kind="CommentOutline" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                    </Button>
+                    <Button Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
                             ToolTip.Tip="刷新" AutomationProperties.Name="刷新" lumina:LuminaButton.IconSize="22"
                             IsEnabled="{Binding !$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsManaging}"
                             Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).LoadSongsCommand}">
@@ -258,6 +264,137 @@
             <TextBox Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).ShareUrl, Mode=OneWay}"
                      IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).HasShareUrl}"
                      IsReadOnly="True" PlaceholderText="点击分享可生成并复制链接" TextWrapping="Wrap" />
+
+            <Border CornerRadius="16" Padding="14" Background="{DynamicResource MusicSurfaceBrush}"
+                    BorderBrush="{DynamicResource MusicOutlineBrush}" BorderThickness="1" MaxHeight="420"
+                    IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsPlaylistCommentsOpen}">
+              <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="歌单评论" FontSize="18" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
+                    <TextBlock Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).Title}"
+                               FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Classes="Ghost Icon" Width="36" Height="36"
+                          IsEnabled="{Binding !$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsLoadingPlaylistComments}"
+                          Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).RefreshPlaylistCommentsCommand}"
+                          ToolTip.Tip="刷新评论" lumina:LuminaButton.IconSize="20">
+                    <lumina:LuminaButton.Icon>
+                      <icons:MaterialIcon Kind="Refresh" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                    </lumina:LuminaButton.Icon>
+                  </Button>
+                  <Button Grid.Column="2" Classes="Ghost Icon" Width="36" Height="36"
+                          Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).TogglePlaylistCommentsCommand}"
+                          ToolTip.Tip="关闭评论" lumina:LuminaButton.IconSize="20">
+                    <lumina:LuminaButton.Icon>
+                      <icons:MaterialIcon Kind="Close" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                    </lumina:LuminaButton.Icon>
+                  </Button>
+                </Grid>
+                <Grid Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="8">
+                  <ScrollViewer MaxHeight="250" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).PlaylistComments}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="kugou:KugouComment">
+                          <StackPanel Spacing="6">
+                            <Border Background="{DynamicResource MusicGlassBrush}" CornerRadius="12" Padding="10">
+                              <StackPanel Spacing="5">
+                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                  <TextBlock Text="{Binding UserName}" FontSize="12" FontWeight="Bold"
+                                             Foreground="{DynamicResource MusicPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Time}" FontSize="10"
+                                             Foreground="{DynamicResource MusicTextMutedBrush}" />
+                                  <Button Grid.Column="2" Classes="Ghost" Padding="4,2"
+                                          Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).OpenPlaylistCommentThreadCommand}"
+                                          CommandParameter="{Binding}" ToolTip.Tip="查看回复" AutomationProperties.Name="查看回复">
+                                    <StackPanel Orientation="Horizontal" Spacing="3">
+                                      <icons:MaterialIcon Kind="ChevronDown" Width="15" Height="15"
+                                                          Foreground="{DynamicResource MusicTextSoftBrush}">
+                                        <icons:MaterialIcon.IsVisible>
+                                          <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}" ConverterParameter="invert">
+                                            <Binding Path="Id" />
+                                            <Binding Path="Tid" />
+                                            <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                            <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                          </MultiBinding>
+                                        </icons:MaterialIcon.IsVisible>
+                                      </icons:MaterialIcon>
+                                      <icons:MaterialIcon Kind="ChevronUp" Width="15" Height="15"
+                                                          Foreground="{DynamicResource MusicTextSoftBrush}">
+                                        <icons:MaterialIcon.IsVisible>
+                                          <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}">
+                                            <Binding Path="Id" />
+                                            <Binding Path="Tid" />
+                                            <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                            <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                          </MultiBinding>
+                                        </icons:MaterialIcon.IsVisible>
+                                      </icons:MaterialIcon>
+                                      <TextBlock FontSize="11" Foreground="{DynamicResource MusicTextSoftBrush}">
+                                        <TextBlock.Text>
+                                          <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}" ConverterParameter="label">
+                                            <Binding Path="Id" />
+                                            <Binding Path="Tid" />
+                                            <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                            <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                          </MultiBinding>
+                                        </TextBlock.Text>
+                                      </TextBlock>
+                                    </StackPanel>
+                                  </Button>
+                                </Grid>
+                                <TextBlock Text="{Binding Content}" FontSize="13" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" />
+                              </StackPanel>
+                            </Border>
+                            <ContentControl Content="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread}">
+                              <ContentControl.IsVisible>
+                                <MultiBinding Converter="{x:Static converters:CommentThreadTargetConverter.Instance}">
+                                  <Binding Path="Id" />
+                                  <Binding Path="Tid" />
+                                  <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.TargetCommentId" />
+                                  <Binding Path="$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CommentThread.IsOpen" />
+                                </MultiBinding>
+                              </ContentControl.IsVisible>
+                            </ContentControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <Button Grid.Row="1" Classes="Ghost Icon" Width="36" Height="36" HorizontalAlignment="Center"
+                          IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CanLoadMorePlaylistComments}"
+                          Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).LoadMorePlaylistCommentsCommand}"
+                          ToolTip.Tip="加载更多评论" lumina:LuminaButton.IconSize="20">
+                    <lumina:LuminaButton.Icon>
+                      <icons:MaterialIcon Kind="ChevronDown" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                    </lumina:LuminaButton.Icon>
+                  </Button>
+                </Grid>
+                <StackPanel Grid.Row="2" Spacing="8">
+                  <TextBlock Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).PlaylistCommentStatus}"
+                             FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).PlaylistCommentDraft}"
+                             PlaceholderText="写下你对这个歌单的评论" MaxLength="500" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="44" MaxHeight="90" />
+                    <Button Grid.Column="1" Classes="Primary Icon" Width="40" Height="40" CornerRadius="20"
+                            VerticalAlignment="Bottom"
+                            IsEnabled="{Binding !$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsSendingPlaylistComment}"
+                            Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).SendPlaylistCommentCommand}"
+                            ToolTip.Tip="发表评论" lumina:LuminaButton.IconSize="22">
+                      <lumina:LuminaButton.Icon>
+                        <icons:MaterialIcon Kind="Send" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+                      </lumina:LuminaButton.Icon>
+                    </Button>
+                  </Grid>
+                </StackPanel>
+              </Grid>
+            </Border>
 
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel>

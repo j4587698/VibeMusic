@@ -113,6 +113,30 @@ public partial class PlaylistDetailViewModel : ViewModelBase
     private string _editIntro = string.Empty;
 
     [ObservableProperty]
+    private bool _isPlaylistCommentsOpen;
+
+    [ObservableProperty]
+    private bool _isLoadingPlaylistComments;
+
+    [ObservableProperty]
+    private bool _isSendingPlaylistComment;
+
+    [ObservableProperty]
+    private string _playlistCommentDraft = string.Empty;
+
+    [ObservableProperty]
+    private string _playlistCommentStatus = string.Empty;
+
+    [ObservableProperty]
+    private bool _canLoadMorePlaylistComments;
+
+    public ObservableCollection<KugouComment> PlaylistComments { get; } = new();
+    public CommentThreadViewModel CommentThread { get; } = new();
+
+    private int _playlistCommentsPage;
+    private string? _playlistCommentResourceId;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasShareUrl))]
     private string _shareUrl = string.Empty;
 
@@ -126,6 +150,11 @@ public partial class PlaylistDetailViewModel : ViewModelBase
     public string CoverUrl => _updatedCover ?? Playlist.Pic;
     public string Intro => string.IsNullOrWhiteSpace(_updatedIntro ?? Playlist.Intro) ? "这个歌单还没有简介" : _updatedIntro ?? Playlist.Intro;
     public string MetaText => $"{_songCount} 首 · 播放 {Playlist.PlayCount}";
+
+    private string? PlaylistCommentResourceId =>
+        !string.IsNullOrWhiteSpace(Playlist.GlobalCollectionId) ? Playlist.GlobalCollectionId :
+        !string.IsNullOrWhiteSpace(Playlist.ListCreateGid) ? Playlist.ListCreateGid :
+        null;
 
     public void SetStorageProvider(IStorageProvider? storageProvider)
     {
@@ -327,6 +356,146 @@ public partial class PlaylistDetailViewModel : ViewModelBase
     private void CancelEdit()
     {
         if (!IsManaging) IsEditorOpen = false;
+    }
+
+    [RelayCommand]
+    private async Task TogglePlaylistCommentsAsync()
+    {
+        if (IsPlaylistCommentsOpen)
+        {
+            IsPlaylistCommentsOpen = false;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PlaylistCommentResourceId))
+        {
+            PlaylistCommentStatus = "歌单缺少评论所需的全局 ID";
+            IsPlaylistCommentsOpen = true;
+            return;
+        }
+
+        IsPlaylistCommentsOpen = true;
+        if (_playlistCommentResourceId != PlaylistCommentResourceId)
+            PlaylistComments.Clear();
+        _playlistCommentsPage = 0;
+        await LoadPlaylistCommentsAsync(replace: true);
+    }
+
+    [RelayCommand]
+    private async Task RefreshPlaylistCommentsAsync()
+    {
+        if (IsLoadingPlaylistComments) return;
+        _playlistCommentsPage = 0;
+        await LoadPlaylistCommentsAsync(replace: true);
+    }
+
+    private async Task LoadPlaylistCommentsAsync(bool replace = false)
+    {
+        var resourceId = PlaylistCommentResourceId;
+        if (string.IsNullOrWhiteSpace(resourceId))
+        {
+            PlaylistCommentStatus = "歌单缺少评论所需的全局 ID";
+            CanLoadMorePlaylistComments = false;
+            return;
+        }
+        if (IsLoadingPlaylistComments) return;
+
+        IsLoadingPlaylistComments = true;
+        var page = replace ? 1 : _playlistCommentsPage + 1;
+        PlaylistCommentStatus = "正在加载歌单评论";
+        try
+        {
+            var result = await MusicService.Client.GetPlaylistCommentsTypedAsync(resourceId, page, 30);
+            MusicService.EnsureResponseSuccess(result.Raw, "获取歌单评论失败");
+            if (resourceId != PlaylistCommentResourceId)
+            {
+                PlaylistCommentStatus = "歌单已变化，请重新加载评论";
+                return;
+            }
+
+            if (replace) PlaylistComments.Clear();
+            foreach (var comment in result.Items) PlaylistComments.Add(comment);
+            _playlistCommentsPage = page;
+            _playlistCommentResourceId = resourceId;
+            CanLoadMorePlaylistComments = PlaylistComments.Count < result.Total || result.Items.Count == 30;
+            PlaylistCommentStatus = PlaylistComments.Count == 0 ? "这个歌单还没有评论" : $"共 {result.Total} 条评论";
+        }
+        catch (Exception ex)
+        {
+            PlaylistCommentStatus = $"加载评论失败：{ex.Message}";
+            CanLoadMorePlaylistComments = false;
+        }
+        finally
+        {
+            IsLoadingPlaylistComments = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadMorePlaylistCommentsAsync()
+    {
+        if (!IsLoadingPlaylistComments && CanLoadMorePlaylistComments)
+            await LoadPlaylistCommentsAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenPlaylistCommentThreadAsync(KugouComment comment)
+    {
+        var resourceId = PlaylistCommentResourceId;
+        if (comment is null || string.IsNullOrWhiteSpace(resourceId)) return;
+        await CommentThread.ToggleAsync(comment, "playlist", resourceId, Title);
+    }
+
+    [RelayCommand]
+    private async Task SendPlaylistCommentAsync()
+    {
+        var content = PlaylistCommentDraft.Trim();
+        var resourceId = PlaylistCommentResourceId;
+        if (content.Length == 0)
+        {
+            PlaylistCommentStatus = "评论内容不能为空";
+            return;
+        }
+        if (content.Length > 500)
+        {
+            PlaylistCommentStatus = "评论不能超过 500 个字符";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(resourceId))
+        {
+            PlaylistCommentStatus = "歌单缺少评论所需的全局 ID";
+            return;
+        }
+        if (!MusicService.IsLoggedIn)
+        {
+            PlaylistCommentStatus = "请先登录酷狗账号，再发表评论";
+            return;
+        }
+        if (IsLoadingPlaylistComments || IsSendingPlaylistComment) return;
+
+        IsSendingPlaylistComment = true;
+        try
+        {
+            var response = await MusicService.Client.InvokeRouteAsync("/comment/playlist/send", new Dictionary<string, object?>
+            {
+                ["playlist_id"] = resourceId,
+                ["name"] = Title,
+                ["content"] = content
+            });
+            MusicService.EnsureResponseSuccess(response, "发表评论失败");
+            PlaylistCommentDraft = string.Empty;
+            PlaylistCommentStatus = "评论已提交";
+            _playlistCommentsPage = 0;
+            await LoadPlaylistCommentsAsync(replace: true);
+        }
+        catch (Exception ex)
+        {
+            PlaylistCommentStatus = $"发表评论失败：{ex.Message}";
+        }
+        finally
+        {
+            IsSendingPlaylistComment = false;
+        }
     }
 
     [RelayCommand]
