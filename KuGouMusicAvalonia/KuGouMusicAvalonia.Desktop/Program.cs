@@ -64,6 +64,7 @@ sealed class Program
         }
         finally
         {
+            MacNowPlayingManager.DisposeCurrent();
             if (hasSingleInstance)
             {
                 singleInstanceMutex.ReleaseMutex();
@@ -106,6 +107,11 @@ sealed class Program
         PlatformUpdateInstaller.Initialize(new DesktopUpdateInstaller());
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .AfterSetup(_ =>
+            {
+                MacApplicationIcon.Initialize();
+                MacNowPlayingManager.Initialize();
+            })
 #if DEBUG
             .UseLuminaUIDiagnostics()
 #endif
