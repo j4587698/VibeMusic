@@ -68,6 +68,14 @@ dotnet build KuGouMusicAvalonia/KuGouMusicAvalonia.Desktop/KuGouMusicAvalonia.De
 
 完整的解决方案配置位于 `KuGouMusic.slnx`。如果需要编译 Android 或 iOS 版本，请确保你已经安装了对应的 .NET 移动端工作负载，以及本地构建所需的底层工具链（如 Xcode / Android SDK）。
 
+iOS 项目默认启用 Native AOT。发布真机版本：
+
+```powershell
+dotnet publish KuGouMusicAvalonia/KuGouMusicAvalonia.iOS/KuGouMusicAvalonia.iOS.csproj -c Release -r ios-arm64
+```
+
+安装到真机需要在 Xcode 中配置有效的 Apple 开发者签名证书和与应用标识匹配的描述文件，并为发布配置相应的签名信息。
+
 ## 📸 界面预览
 
 ### 🎵 首页推荐
