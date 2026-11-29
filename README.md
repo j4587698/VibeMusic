@@ -68,6 +68,8 @@ dotnet build KuGouMusicAvalonia/KuGouMusicAvalonia.Desktop/KuGouMusicAvalonia.De
 
 完整的解决方案配置位于 `KuGouMusic.slnx`。如果需要编译 Android 或 iOS 版本，请确保你已经安装了对应的 .NET 移动端工作负载，以及本地构建所需的底层工具链（如 Xcode / Android SDK）。
 
+macOS 桌面版的系统媒体控制桥接需要在 macOS 上使用 Xcode 或 Xcode 命令行工具编译；发布 macOS 版本时也应在 macOS 上构建。
+
 ## 📸 界面预览
 
 ### 🎵 首页推荐
