@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:KuGouMusicAvalonia.ViewModels"
              xmlns:services="using:KuGouMusicAvalonia.Services"
-             xmlns:converters="using:KuGouMusicAvalonia.Converters"
              xmlns:controls="using:KuGouMusicAvalonia.Controls"
              xmlns:lumina="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
@@ -13,8 +12,102 @@
              x:Class="KuGouMusicAvalonia.Views.PlaylistDetailView"
              x:DataType="vm:PlaylistDetailViewModel"
              x:CompileBindings="True">
-  <Grid>
-    <controls:PageInsetListBox ItemsSource="{Binding PageItems}"
+  <UserControl.Resources>
+    <ControlTheme x:Key="PlaylistActionsFlyoutPresenterTheme"
+                  TargetType="FlyoutPresenter">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="2" />
+      <Setter Property="Background" Value="{DynamicResource LuminaPopoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LuminaBorderDefaultBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="ClipToBounds" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel Margin="4" ClipToBounds="False">
+            <Border Background="{TemplateBinding Background}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    BoxShadow="{DynamicResource MusicFloatingShadow}" />
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}">
+              <ContentPresenter Margin="{TemplateBinding Padding}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </Border>
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Border.PlaylistHero">
+      <Setter Property="Padding" Value="18" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="MinHeight" Value="188" />
+    </Style>
+    <Style Selector="Grid.PlaylistHeroLayout">
+      <Setter Property="ColumnSpacing" Value="16" />
+    </Style>
+    <Style Selector="Border.PlaylistCover">
+      <Setter Property="Width" Value="104" />
+      <Setter Property="Height" Value="104" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Grid.RowSpan" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.PlaylistTitle">
+      <Setter Property="FontSize" Value="26" />
+    </Style>
+    <Style Selector="WrapPanel.PlaylistActions">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="WrapPanel.PlaylistActions > Button">
+      <Setter Property="Margin" Value="0,0,10,6" />
+    </Style>
+    <Style Selector=":is(UserControl).compact Border.PlaylistHero">
+      <Setter Property="Padding" Value="14" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector=":is(UserControl).compact Grid.PlaylistHeroLayout">
+      <Setter Property="ColumnSpacing" Value="12" />
+    </Style>
+    <Style Selector=":is(UserControl).compact Border.PlaylistCover">
+      <Setter Property="Width" Value="72" />
+      <Setter Property="Height" Value="72" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Grid.RowSpan" Value="1" />
+    </Style>
+    <Style Selector=":is(UserControl).compact TextBlock.PlaylistEyebrow">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(UserControl).compact TextBlock.PlaylistTitle">
+      <Setter Property="FontSize" Value="22" />
+    </Style>
+    <Style Selector=":is(UserControl).compact WrapPanel.PlaylistActions">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector=":is(UserControl).compact WrapPanel.PlaylistActions > Button">
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0,12,8">
+      <Button x:Name="PlaylistBackButton" Classes="Ghost Icon" Width="36" Height="36" CornerRadius="18"
+              Padding="0" ToolTip.Tip="返回" AutomationProperties.Name="返回"
+              Command="{Binding BackCommand}" lumina:LuminaButton.IconSize="22">
+        <icons:MaterialIcon Kind="ArrowLeft" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+      </Button>
+      <TextBlock Text="歌单详情" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" />
+    </StackPanel>
+    <controls:PageInsetListBox Grid.Row="1" ItemsSource="{Binding PageItems}"
                                Background="Transparent"
                                BorderThickness="0"
                                BasePadding="0"
@@ -48,27 +141,123 @@
       <ListBox.DataTemplates>
         <DataTemplate DataType="vm:PlaylistDetailHeaderSection">
           <StackPanel Margin="12,4,12,16" Spacing="16">
-            <Border CornerRadius="22" Background="{DynamicResource MusicHeroGradient}" ClipToBounds="True" MinHeight="188" BoxShadow="{DynamicResource MusicFloatingShadow}">
-              <Grid Margin="18" ColumnDefinitions="112,*" ColumnSpacing="16">
-                <Border Width="104" Height="104" CornerRadius="18" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True" BoxShadow="{DynamicResource MusicSoftShadow}" VerticalAlignment="Center">
+            <Border Classes="PlaylistHero" Background="{DynamicResource MusicHeroGradient}" ClipToBounds="True" BoxShadow="{DynamicResource MusicFloatingShadow}">
+              <Grid Classes="PlaylistHeroLayout" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="12">
+                <Border Classes="PlaylistCover" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True" BoxShadow="{DynamicResource MusicSoftShadow}" VerticalAlignment="Center">
                   <lumina:LuminaImage Source="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" PlaceholderContent=" " ErrorContent=" " />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" MinWidth="0">
-                  <TextBlock Text="PLAYLIST" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MusicPrimaryBrush}" />
-                  <lumina:LuminaAutoScrollText Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).Title}" FontSize="26" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" HorizontalAlignment="Stretch" />
+                  <TextBlock Classes="PlaylistEyebrow" Text="PLAYLIST" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MusicPrimaryBrush}" />
+                  <TextBlock Classes="PlaylistTitle" Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).Title}"
+                             FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                   <TextBlock Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).Intro}" FontSize="13" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" MaxLines="2" />
-                  <WrapPanel Margin="0,4,0,0">
-                    <Button Classes="Primary Icon" Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).PlayAllCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource MusicPrimaryGradient}" Padding="0" Margin="0,0,10,10" ToolTip.Tip="播放全部" lumina:LuminaButton.IconSize="22">
+                  <TextBlock Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).MetaText}" FontSize="12" Foreground="{DynamicResource MusicTextMutedBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+                  <WrapPanel Classes="PlaylistActions" Grid.Row="1">
+                    <Button Classes="Primary Icon" Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).PlayAllCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource MusicPrimaryGradient}" Padding="0" ToolTip.Tip="播放全部" lumina:LuminaButton.IconSize="22">
                       <icons:MaterialIcon Kind="Play" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
                     </Button>
-                    <Button Classes="Ghost Icon" Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).QueueAllCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0" Margin="0,0,10,10" ToolTip.Tip="加入队列" lumina:LuminaButton.IconSize="22">
+                    <Button Classes="Ghost Icon" Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).QueueAllCommand}" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0" ToolTip.Tip="加入队列" lumina:LuminaButton.IconSize="22">
                       <icons:MaterialIcon Kind="PlaylistMusic" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
                     </Button>
+                    <Button Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
+                            ToolTip.Tip="分享" AutomationProperties.Name="分享" lumina:LuminaButton.IconSize="22"
+                            Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).ShareCommand}">
+                      <icons:MaterialIcon Kind="ShareVariant" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                    </Button>
+                    <Button Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
+                            ToolTip.Tip="刷新" AutomationProperties.Name="刷新" lumina:LuminaButton.IconSize="22"
+                            IsEnabled="{Binding !$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsManaging}"
+                            Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).LoadSongsCommand}">
+                      <icons:MaterialIcon Kind="Refresh" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                    </Button>
+                    <Button Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19"
+                            Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
+                            ToolTip.Tip="更多歌单操作" AutomationProperties.Name="更多歌单操作"
+                            IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CanManage}"
+                            lumina:LuminaButton.IconSize="22">
+                      <Button.Flyout>
+                        <Flyout Placement="Bottom"
+                                FlyoutPresenterTheme="{StaticResource PlaylistActionsFlyoutPresenterTheme}"
+                                IsOpen="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsPlaylistActionsMenuOpen, Mode=TwoWay}">
+                          <Border Width="200" Padding="4">
+                            <Grid>
+                              <StackPanel Spacing="2"
+                                          IsVisible="{Binding !$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsDeletePlaylistConfirmationOpen}">
+                                <Button Classes="Ghost" Height="40" HorizontalContentAlignment="Stretch"
+                                        Click="OpenPlaylistEditorMenuItem_Click">
+                                  <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <icons:MaterialIcon Kind="Pencil" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                                    <TextBlock Text="编辑歌单" VerticalAlignment="Center" />
+                                  </StackPanel>
+                                </Button>
+                                <Button Classes="Ghost" Height="40" HorizontalContentAlignment="Stretch"
+                                        Click="OpenCoverEditorMenuItem_Click">
+                                  <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <icons:MaterialIcon Kind="ImageEdit" Width="20" Height="20" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                                    <TextBlock Text="更换封面" VerticalAlignment="Center" />
+                                  </StackPanel>
+                                </Button>
+                                <Border Height="1" Margin="6,4" Background="{DynamicResource LuminaBorderDefaultBrush}" />
+                                <Button Classes="Ghost" Height="40" HorizontalContentAlignment="Stretch"
+                                        Click="BeginDeletePlaylistConfirmation_Click">
+                                  <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <icons:MaterialIcon Kind="DeleteOutline" Width="20" Height="20" Foreground="{DynamicResource LuminaDangerBrush}" />
+                                    <TextBlock Text="删除歌单" VerticalAlignment="Center" Foreground="{DynamicResource LuminaDangerBrush}" />
+                                  </StackPanel>
+                                </Button>
+                              </StackPanel>
+                              <StackPanel Spacing="14"
+                                          IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsDeletePlaylistConfirmationOpen}">
+                                <StackPanel Spacing="5">
+                                  <TextBlock Text="删除这个歌单？" FontSize="16" FontWeight="Bold" />
+                                  <TextBlock Text="此操作无法撤销。" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                  <Button Classes="Ghost" Height="38" Click="CancelDeletePlaylistConfirmation_Click">
+                                    <TextBlock Text="取消" />
+                                  </Button>
+                                  <Button Classes="Primary" Height="38" Background="{DynamicResource LuminaDangerBrush}"
+                                          Foreground="{DynamicResource LuminaPrimaryForegroundBrush}"
+                                          Click="ConfirmDeletePlaylist_Click">
+                                    <TextBlock Text="删除" />
+                                  </Button>
+                                </StackPanel>
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </Flyout>
+                      </Button.Flyout>
+                      <icons:MaterialIcon Kind="DotsVertical" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                    </Button>
                   </WrapPanel>
-                  <TextBlock Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).MetaText}" FontSize="12" Foreground="{DynamicResource MusicTextMutedBrush}" />
-                </StackPanel>
               </Grid>
             </Border>
+
+            <Border CornerRadius="14" Padding="16" Background="{DynamicResource MusicSurfaceBrush}"
+                    IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsEditorOpen}">
+              <StackPanel Spacing="10" IsEnabled="{Binding !$parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).IsManaging}">
+                <TextBlock Text="编辑歌单" FontSize="18" FontWeight="Bold" />
+                <TextBox Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).EditName}" PlaceholderText="歌单名称" />
+                <TextBox Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).EditIntro}" PlaceholderText="简介"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="160" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="Primary Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource MusicPrimaryGradient}" Padding="0"
+                          ToolTip.Tip="保存" AutomationProperties.Name="保存" lumina:LuminaButton.IconSize="22"
+                          Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).SaveEditCommand}">
+                    <icons:MaterialIcon Kind="ContentSave" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+                  </Button>
+                  <Button Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
+                          ToolTip.Tip="取消" AutomationProperties.Name="取消" lumina:LuminaButton.IconSize="22"
+                          Command="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CancelEditCommand}">
+                    <icons:MaterialIcon Kind="Close" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <TextBox Text="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).ShareUrl, Mode=OneWay}"
+                     IsVisible="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).HasShareUrl}"
+                     IsReadOnly="True" PlaceholderText="点击分享可生成并复制链接" TextWrapping="Wrap" />
 
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel>
@@ -85,6 +274,8 @@
                                   ItemBorderBrush="{DynamicResource LuminaDividerBrush}"
                                   PlayCommand="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).PlaySongCommand}"
                                   AddToQueueCommand="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).AddSongToQueueCommand}"
+                                  ShowRemoveFromPlaylistButton="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).CanManage}"
+                                  RemoveFromPlaylistCommand="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).RemoveSongCommand}"
                                   DownloadCommand="{Binding $parent[UserControl].((vm:PlaylistDetailViewModel)DataContext).DownloadSongCommand}" />
         </DataTemplate>
 
@@ -95,5 +286,103 @@
         </DataTemplate>
       </ListBox.DataTemplates>
     </controls:PageInsetListBox>
+
+    <Grid Grid.RowSpan="2"
+          IsVisible="{Binding IsCoverPreviewOpen}"
+          ZIndex="100"
+          lumina:LuminaBack.IsEnabled="{Binding IsCoverPreviewOpen}"
+          lumina:LuminaBack.Command="{Binding CancelCoverPreviewCommand}">
+      <Border Background="{DynamicResource MusicFloatingGlassBrush}"
+              lumina:LuminaCommand.TappedCommand="{Binding CancelCoverPreviewCommand}" />
+      <Border MaxWidth="520"
+              Margin="16"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              CornerRadius="22"
+              Background="{DynamicResource MusicSurfaceBrush}"
+              BorderBrush="{DynamicResource MusicOutlineBrush}"
+              BorderThickness="1"
+              BoxShadow="{DynamicResource MusicFloatingShadow}"
+              ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Grid Margin="18,16,12,10" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="调整歌单封面" FontSize="20" FontWeight="Black"
+                         Foreground="{DynamicResource MusicTextBrush}" />
+              <TextBlock Text="拖动图片调整取景，再用滑块缩放"
+                         FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="Ghost Icon"
+                    Command="{Binding CancelCoverPreviewCommand}"
+                    Width="38" Height="38" ToolTip.Tip="关闭"
+                    AutomationProperties.Name="关闭封面编辑" lumina:LuminaButton.IconSize="22">
+              <icons:MaterialIcon Kind="Close" Width="22" Height="22"
+                                  Foreground="{DynamicResource MusicTextSoftBrush}" />
+            </Button>
+          </Grid>
+
+          <ScrollViewer Grid.Row="1" MaxHeight="420"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="18,4,18,16" Spacing="12">
+              <Grid Width="240" Height="240" HorizontalAlignment="Center">
+                <Border CornerRadius="14" Background="{DynamicResource MusicCoverFallbackBrush}"
+                        IsVisible="{Binding !HasPendingCoverPreview}">
+                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <icons:MaterialIcon Kind="ImagePlus" Width="36" Height="36"
+                                        Foreground="{DynamicResource MusicTextSoftBrush}" />
+                    <TextBlock Text="先选择一张图片" FontSize="13"
+                               Foreground="{DynamicResource MusicTextSoftBrush}" />
+                  </StackPanel>
+                </Border>
+                <Border CornerRadius="14" ClipToBounds="True"
+                        IsVisible="{Binding HasPendingCoverPreview}">
+                  <controls:CoverCropPreview Source="{Binding PendingCoverPreview}"
+                                             Zoom="{Binding CropZoom, Mode=TwoWay}"
+                                             OffsetX="{Binding CropOffsetX, Mode=TwoWay}"
+                                             OffsetY="{Binding CropOffsetY, Mode=TwoWay}" />
+                </Border>
+              </Grid>
+
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="缩放" FontSize="13" FontWeight="Bold"
+                             Foreground="{DynamicResource MusicTextBrush}" />
+                  <TextBlock Grid.Column="1" Text="{Binding CropZoom, StringFormat='{}{0:0.0}×'}"
+                             FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                </Grid>
+                <Slider Minimum="1" Maximum="4" SmallChange="0.05"
+                        Value="{Binding CropZoom, Mode=TwoWay}"
+                        IsEnabled="{Binding HasPendingCoverPreview}" />
+              </StackPanel>
+
+              <TextBlock Text="{Binding CoverStatusMessage}"
+                         IsVisible="{Binding HasCoverStatusMessage}"
+                         FontSize="13" Foreground="{DynamicResource MusicTextSoftBrush}"
+                         TextWrapping="Wrap" />
+              <ProgressBar IsIndeterminate="True" Height="4"
+                           IsVisible="{Binding IsManaging}" />
+            </StackPanel>
+          </ScrollViewer>
+
+          <Border Grid.Row="2" Padding="18,12,18,16"
+                  BorderBrush="{DynamicResource LuminaDividerBrush}"
+                  BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+              <Button Classes="Ghost" Content="选取图片"
+                      IsEnabled="{Binding !IsManaging}"
+                      Command="{Binding SelectCoverCommand}" />
+              <Button Classes="Outline" Content="取消"
+                      IsEnabled="{Binding !IsManaging}"
+                      Command="{Binding CancelCoverPreviewCommand}" />
+              <Button Classes="Primary" Content="确认替换"
+                      IsEnabled="{Binding CanConfirmCover}"
+                      Command="{Binding ConfirmCoverCommand}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

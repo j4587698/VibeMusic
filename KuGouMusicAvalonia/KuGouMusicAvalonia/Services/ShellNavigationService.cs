@@ -20,6 +20,7 @@ public sealed class ShellNavigationService
     public event Action<KugouPlaylist>? PlaylistDetailRequested;
     public event Action<KugouRank>? RankingDetailRequested;
     public event Action<KugouArtist>? ArtistDetailRequested;
+    public event Action<KugouSong>? AddSongToPlaylistRequested;
     public event Action<string, TimeSpan?>? ToastRequested;
     public event Action? PlaylistsRefreshRequested;
 
@@ -69,6 +70,11 @@ public sealed class ShellNavigationService
     public void OpenArtistDetail(KugouArtist artist)
     {
         ArtistDetailRequested?.Invoke(artist);
+    }
+
+    public void AddSongToPlaylist(KugouSong song)
+    {
+        AddSongToPlaylistRequested?.Invoke(song);
     }
 
     public void ShowToast(string message, TimeSpan? duration = null)

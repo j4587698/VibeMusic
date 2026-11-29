@@ -211,7 +211,7 @@ public static class MusicService
         return Client.RawGatewayAsync("/cloudlist.service/v6/add_song", HttpMethod.Post, parameters, body, cancellationToken: cancellationToken);
     }
 
-    public static Task<KugouResponse> DeleteSongsFromPlaylistAsync(int listId, IEnumerable<long> fileIds, CancellationToken cancellationToken = default)
+    public static Task<KugouResponse> DeleteSongsFromPlaylistAsync(int listId, IEnumerable<long> fileIds, CancellationToken cancellationToken = default, long listVersion = 0)
     {
         var userId = Client.CookieStore.Get("userid") ?? "0";
         var token = Client.CookieStore.Get("token") ?? string.Empty;
@@ -231,7 +231,7 @@ public static class MusicService
             ["data"] = resources,
             ["type"] = 0,
             ["token"] = token,
-            ["list_ver"] = 0
+            ["list_ver"] = listVersion
         };
 
         return Client.RawGatewayAsync(

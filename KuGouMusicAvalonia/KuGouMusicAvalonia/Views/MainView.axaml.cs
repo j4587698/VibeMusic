@@ -98,6 +98,7 @@ public partial class MainView : UserControl
         navigation.PlaylistDetailRequested += OnPlaylistDetailRequested;
         navigation.RankingDetailRequested += OnRankingDetailRequested;
         navigation.ArtistDetailRequested += OnArtistDetailRequested;
+        navigation.AddSongToPlaylistRequested += OnAddSongToPlaylistRequested;
         navigation.ToastRequested += OnToastRequested;
         AuthSessionService.Instance.SessionExpired += OnSessionExpired;
 
@@ -122,10 +123,16 @@ public partial class MainView : UserControl
         navigation.PlaylistDetailRequested -= OnPlaylistDetailRequested;
         navigation.RankingDetailRequested -= OnRankingDetailRequested;
         navigation.ArtistDetailRequested -= OnArtistDetailRequested;
+        navigation.AddSongToPlaylistRequested -= OnAddSongToPlaylistRequested;
         navigation.ToastRequested -= OnToastRequested;
         AuthSessionService.Instance.SessionExpired -= OnSessionExpired;
 
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnAddSongToPlaylistRequested(KugouSong song)
+    {
+        if (_viewModel != null) _ = _viewModel.OpenPlaylistPickerAsync(song);
     }
 
     private void OnToastRequested(string message, TimeSpan? duration)

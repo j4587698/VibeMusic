@@ -6,6 +6,7 @@ using KuGou.Lite;
 using KuGouMusicAvalonia.Services;
 using LuminaUI.Controls;
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -133,6 +134,127 @@ public partial class MainViewModel : ViewModelBase
     private string _createPlaylistErrorText = string.Empty;
 
     public bool HasCreatePlaylistError => !string.IsNullOrWhiteSpace(CreatePlaylistErrorText);
+
+    public ObservableCollection<KugouPlaylist> PlaylistPickerItems { get; } = new();
+    private KugouSong? _playlistPickerSong;
+    private string? _playlistPickerUserId;
+    private int _playlistPickerVersion;
+
+    [ObservableProperty]
+    private bool _isPlaylistPickerOpen;
+
+    [ObservableProperty]
+    private bool _isPlaylistPickerLoading;
+
+    [ObservableProperty]
+    private bool _isAddingSongToPlaylist;
+
+    [ObservableProperty]
+    private string _playlistPickerStatus = string.Empty;
+
+    [ObservableProperty]
+    private string _playlistPickerSongTitle = string.Empty;
+
+    [RelayCommand]
+    public async Task OpenPlaylistPickerAsync(KugouSong song)
+    {
+        if (IsAddingSongToPlaylist) return;
+        var version = ++_playlistPickerVersion;
+        _playlistPickerSong = song;
+        _playlistPickerUserId = MusicService.Client.CookieStore.Get("userid");
+        PlaylistPickerSongTitle = song.Title;
+        PlaylistPickerItems.Clear();
+        IsPlaylistPickerOpen = true;
+        IsPlaylistPickerLoading = false;
+
+        if (!MusicService.IsLoggedIn)
+        {
+            PlaylistPickerStatus = "请先在“我的”页面登录";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(song.Hash))
+        {
+            PlaylistPickerStatus = "这首歌曲缺少必要信息，无法添加到歌单";
+            return;
+        }
+
+        IsPlaylistPickerLoading = true;
+        PlaylistPickerStatus = "正在加载我的歌单";
+        try
+        {
+            const int pageSize = 40;
+            const int maxPages = 20;
+            for (var page = 1; page <= maxPages; page++)
+            {
+                var result = await MusicService.Client.GetUserPlaylistsTypedAsync(page: page, pageSize: pageSize);
+                if (version != _playlistPickerVersion) return;
+                MusicService.EnsureResponseSuccess(result.Raw, "获取歌单失败");
+                foreach (var playlist in result.Items) PlaylistPickerItems.Add(playlist);
+                if (result.Items.Count < pageSize || (result.Total > 0 && PlaylistPickerItems.Count >= result.Total))
+                {
+                    PlaylistPickerStatus = PlaylistPickerItems.Count == 0 ? "暂无歌单，请先创建歌单" : "选择要添加到的歌单";
+                    return;
+                }
+            }
+            PlaylistPickerStatus = "歌单过多，仅显示前 800 个";
+        }
+        catch (Exception ex)
+        {
+            if (version == _playlistPickerVersion) PlaylistPickerStatus = $"加载歌单失败：{ex.Message}";
+        }
+        finally
+        {
+            if (version == _playlistPickerVersion) IsPlaylistPickerLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ClosePlaylistPicker()
+    {
+        if (IsAddingSongToPlaylist) return;
+        _playlistPickerVersion++;
+        IsPlaylistPickerOpen = false;
+        IsPlaylistPickerLoading = false;
+        _playlistPickerSong = null;
+        _playlistPickerUserId = null;
+    }
+
+    [RelayCommand]
+    private async Task AddSongToPlaylistAsync(KugouPlaylist playlist)
+    {
+        var song = _playlistPickerSong;
+        if (IsAddingSongToPlaylist || IsPlaylistPickerLoading || song is null || playlist is null) return;
+        if (!MusicService.IsLoggedIn || _playlistPickerUserId != MusicService.Client.CookieStore.Get("userid"))
+        {
+            PlaylistPickerStatus = "登录状态已改变，请关闭后重试";
+            return;
+        }
+        var listId = playlist.Listid is > 0 ? playlist.Listid.Value : playlist.Id;
+        if (listId <= 0)
+        {
+            PlaylistPickerStatus = "无法获取歌单 ID，请关闭后重试";
+            return;
+        }
+        IsAddingSongToPlaylist = true;
+        PlaylistPickerStatus = "正在添加歌曲";
+        try
+        {
+            var response = await MusicService.AddSongsToPlaylistAsync(listId, new[] { song });
+            MusicService.EnsureResponseSuccess(response, "添加歌曲失败");
+            IsAddingSongToPlaylist = false;
+            ClosePlaylistPicker();
+            ShellNavigationService.Instance.ShowToast("已添加到歌单");
+            ShellNavigationService.Instance.RefreshPlaylists();
+        }
+        catch (Exception ex)
+        {
+            PlaylistPickerStatus = $"添加失败：{ex.Message}";
+        }
+        finally
+        {
+            IsAddingSongToPlaylist = false;
+        }
+    }
 
     public MainViewModel()
     {

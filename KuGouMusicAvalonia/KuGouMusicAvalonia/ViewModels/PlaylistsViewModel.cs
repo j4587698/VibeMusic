@@ -2,9 +2,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KuGou.Lite;
 using KuGouMusicAvalonia.Services;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace KuGouMusicAvalonia.ViewModels;
@@ -78,6 +80,20 @@ public partial class PlaylistsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _userPlaylistStatusMessage = "登录后可同步自己的歌单";
+
+    [ObservableProperty]
+    private string _importUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _importTaskIds = string.Empty;
+
+    [ObservableProperty]
+    private string _importStatus = "粘贴歌单分享链接，提交到酷狗导入；任务提交不代表导入完成";
+
+    [ObservableProperty]
+    private bool _isImportBusy;
+
+    private string? _importUserId;
 
     public PlaylistsViewModel()
     {
@@ -363,6 +379,7 @@ public partial class PlaylistsViewModel : ViewModelBase
         try
         {
             var result = await MusicService.Client.GetUserPlaylistsTypedAsync(page: 1, pageSize: 40);
+            MusicService.EnsureResponseSuccess(result.Raw, "同步我的歌单失败");
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 UserPlaylists.Clear();
@@ -385,6 +402,118 @@ public partial class PlaylistsViewModel : ViewModelBase
         {
             IsUserPlaylistsLoading = false;
         }
+    }
+
+    [RelayCommand]
+    private async Task ImportPlaylistAsync()
+    {
+        if (IsImportBusy) return;
+        if (!MusicService.IsLoggedIn)
+        {
+            ImportStatus = "请先登录，再导入歌单";
+            return;
+        }
+        if (!Uri.TryCreate(ImportUrl.Trim(), UriKind.Absolute, out var url) ||
+            url.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(url.UserInfo))
+        {
+            ImportStatus = "请输入完整的 HTTP/HTTPS 歌单分享链接";
+            return;
+        }
+
+        IsImportBusy = true;
+        try
+        {
+            var userId = MusicService.Client.CookieStore.Get("userid");
+            if (!MusicService.IsLoggedIn || MusicService.Client.CookieStore.Get("userid") != userId)
+                throw new InvalidOperationException("账号已变化，请重新提交");
+            ImportStatus = "正在提交导入任务";
+            var response = await MusicService.Client.InvokeRouteAsync("/import/playlist", new Dictionary<string, object?>
+            {
+                ["operation"] = "add_task",
+                ["url"] = url.AbsoluteUri,
+                ["task_type"] = 0,
+                ["source"] = 3
+            });
+            MusicService.EnsureResponseSuccess(response, "提交导入任务失败");
+            using var json = response.TryParseJson();
+            var root = json?.RootElement ?? default;
+            var data = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("data", out var value) ? value : root;
+            var id = ReadImportValue(data, "task_id", "id");
+            _importUserId = userId;
+            ImportTaskIds = long.TryParse(id, out var taskId) && taskId > 0 ? id : string.Empty;
+            ImportStatus = ImportTaskIds.Length > 0
+                ? $"任务 {ImportTaskIds} 已提交，尚未确认导入完成；点击查询进度"
+                : "接口已接受导入请求，但未返回可查询的任务 ID；请稍后刷新我的歌单确认，勿重复提交";
+        }
+        catch (Exception ex)
+        {
+            ImportStatus = $"导入失败：{ex.Message}";
+        }
+        finally
+        {
+            IsImportBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckImportAsync()
+    {
+        if (IsImportBusy) return;
+        if (!MusicService.IsLoggedIn || _importUserId is not null && _importUserId != MusicService.Client.CookieStore.Get("userid"))
+        {
+            ImportStatus = "请使用提交任务时的账号登录后再查询";
+            return;
+        }
+        var ids = ImportTaskIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (ids.Length is 0 or > 20 || ids.Any(id => !long.TryParse(id, out var number) || number <= 0))
+        {
+            ImportStatus = "请输入有效的任务 ID（最多 20 个，以逗号分隔）";
+            return;
+        }
+        IsImportBusy = true;
+        try
+        {
+            var response = await MusicService.Client.InvokeRouteAsync("/import/playlist", new Dictionary<string, object?>
+            {
+                ["operation"] = "query_task_status",
+                ["ids"] = string.Join(",", ids)
+            });
+            MusicService.EnsureResponseSuccess(response, "查询导入进度失败");
+            using var json = response.TryParseJson();
+            if (json is null || !json.RootElement.TryGetProperty("data", out var data))
+                throw new InvalidOperationException("酷狗未返回导入任务状态");
+            if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("list", out var list)) data = list;
+            var items = data.ValueKind == JsonValueKind.Array ? data.EnumerateArray().ToArray() : new[] { data };
+            var descriptions = items.Select(item =>
+            {
+                var id = ReadImportValue(item, "task_id", "id");
+                var status = ReadImportValue(item, "status", "task_status");
+                var message = ReadImportValue(item, "msg", "message", "status_desc");
+                return string.Join(" ", new[] { id.Length > 0 ? $"任务 {id}" : "", status.Length > 0 ? $"状态码 {status}" : "", message }
+                    .Where(text => !string.IsNullOrWhiteSpace(text)));
+            }).Where(text => !string.IsNullOrWhiteSpace(text)).ToArray();
+            ImportStatus = descriptions.Length > 0
+                ? string.Join("；", descriptions) + "。请刷新我的歌单确认导入结果"
+                : "未返回可识别的任务状态，请稍后刷新我的歌单确认";
+            await LoadUserPlaylistsAsync();
+        }
+        catch (Exception ex)
+        {
+            ImportStatus = $"查询失败：{ex.Message}";
+        }
+        finally
+        {
+            IsImportBusy = false;
+        }
+    }
+
+    private static string ReadImportValue(JsonElement item, params string[] names)
+    {
+        if (item.ValueKind != JsonValueKind.Object) return string.Empty;
+        foreach (var name in names)
+            if (item.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+                return value.ToString();
+        return string.Empty;
     }
 
     [RelayCommand]
