@@ -5,6 +5,8 @@
     <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
     <AppIcon>AppIcon</AppIcon>
     <Nullable>enable</Nullable>
+    <ApplicationVersion>$(AppVersionCode)</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <PublishAot>true</PublishAot>
   </PropertyGroup>
 
