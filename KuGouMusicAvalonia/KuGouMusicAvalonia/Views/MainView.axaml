@@ -424,10 +424,9 @@
     <Grid IsVisible="{Binding IsFirstLaunchDisclaimerDialogOpen}"
           ZIndex="100">
       <Border Background="{DynamicResource MusicFloatingGlassBrush}" />
-      <Border Width="560"
-              MaxWidth="640"
-              Margin="24"
-              HorizontalAlignment="Center"
+      <Border MaxWidth="560"
+              Margin="16"
+              HorizontalAlignment="Stretch"
               VerticalAlignment="Center"
               CornerRadius="22"
               Background="{DynamicResource MusicSurfaceBrush}"
@@ -437,19 +436,19 @@
               ClipToBounds="True">
         <Grid RowDefinitions="Auto,*,Auto">
           <!-- 弹窗标题栏 -->
-          <Grid Margin="24,20,24,14" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <Grid Margin="16,20,16,14" ColumnDefinitions="Auto,*" ColumnSpacing="12">
             <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource MusicPrimaryGradient}" VerticalAlignment="Center">
               <icons:MaterialIcon Kind="ShieldAlertOutline" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-              <TextBlock Text="免责声明与使用条款" FontSize="20" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
-              <TextBlock Text="欢迎使用 VibeMusic，请在首次使用前仔细阅读" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" />
+              <TextBlock Text="免责声明与使用条款" FontSize="20" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="欢迎使用 VibeMusic，请在首次使用前仔细阅读" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
 
           <!-- 弹窗正文 -->
           <ScrollViewer Grid.Row="1" MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24,4,24,16" Spacing="12">
+            <StackPanel Margin="16,4,16,16" Spacing="12">
               <Border CornerRadius="12" Background="{DynamicResource MusicSurfaceHighBrush}" Padding="14,12">
                 <TextBlock Text="请在阅读并知悉以下全部条款后决定是否继续使用本软件：" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource MusicTextBrush}" TextWrapping="Wrap" />
               </Border>
@@ -472,7 +471,7 @@
           </ScrollViewer>
 
           <!-- 底部按钮操作栏 -->
-          <Border Grid.Row="2" Padding="24,14,24,20" BorderBrush="{DynamicResource LuminaDividerBrush}" BorderThickness="0,1,0,0">
+          <Border Grid.Row="2" Padding="16,14,16,20" BorderBrush="{DynamicResource LuminaDividerBrush}" BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
               <Button Classes="Outline" Command="{Binding DeclineFirstLaunchDisclaimerCommand}" Height="42" CornerRadius="21" Padding="16,0" BorderBrush="{DynamicResource LuminaDividerBrush}">
                 <TextBlock Text="不同意并退出" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
