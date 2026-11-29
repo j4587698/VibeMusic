@@ -47,6 +47,15 @@
     <ListBox.DataTemplates>
       <DataTemplate DataType="vm:RankingDetailHeaderSection">
         <StackPanel Margin="12,4,12,16" Spacing="16">
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,-8">
+            <Button Classes="Ghost Icon" Width="36" Height="36" CornerRadius="18"
+                    Padding="0" ToolTip.Tip="返回" AutomationProperties.Name="返回"
+                    Command="{Binding $parent[UserControl].((vm:RankingDetailViewModel)DataContext).BackCommand}"
+                    lumina:LuminaButton.IconSize="22">
+              <icons:MaterialIcon Kind="ArrowLeft" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+            </Button>
+            <TextBlock Text="榜单详情" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </StackPanel>
           <Border CornerRadius="22" Background="{DynamicResource MusicBlueGradient}" ClipToBounds="True" MinHeight="188" BoxShadow="{DynamicResource MusicFloatingShadow}">
             <Grid Margin="18" ColumnDefinitions="112,*" ColumnSpacing="16">
               <Border Width="104" Height="104" CornerRadius="18" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True" BoxShadow="{DynamicResource MusicSoftShadow}" VerticalAlignment="Center">
