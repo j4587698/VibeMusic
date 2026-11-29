@@ -84,7 +84,7 @@ using (var body = JsonDocument.Parse(handler.Last.Body))
 
 await client.GetSongUrlNewAsync("test-hash", 123, ["128"], true);
 using (var body = JsonDocument.Parse(handler.Last.Body))
-    Check(handler.Last.Uri.Scheme == "http" && handler.Last.Uri.Host == "gateway.kugou.com" && handler.Last.Router == "tracker.kugou.com" &&
+    Check(handler.Last.Uri.Scheme == "https" && handler.Last.Uri.Host == "gateway.kugou.com" && handler.Last.Router == "tracker.kugou.com" &&
         body.RootElement.GetProperty("tracker_param").GetProperty("is_free_part").GetInt32() == 1, "song URL gateway");
 Check(KugouApiCatalog.Get("/register/dev").Upstream.Contains("/risk/v3/") &&
     KugouApiCatalog.Get("/song/url/new").Router == "tracker.kugou.com", "catalog endpoints");
