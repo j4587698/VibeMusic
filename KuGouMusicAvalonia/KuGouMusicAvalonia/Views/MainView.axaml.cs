@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using KuGou.Lite;
 using KuGouMusicAvalonia.Controls;
@@ -46,10 +51,25 @@ public partial class MainView : UserControl
     private bool _syncingActiveNavigationKey;
     private bool _isStackOperationRunning;
     private DateTimeOffset _lastUnhandledAndroidBackRequestedAt;
+    private readonly DispatcherTimer _tvSeekTimer = new();
+    private LuminaPlaybackSlider? _tvSeekSlider;
+    private Key? _tvSeekKey;
+    private int _tvNavigationVersion;
 
     public MainView()
     {
         InitializeComponent();
+        if (PlatformApplicationService.IsTelevision)
+        {
+            Classes.Add("tv");
+            XYFocus.SetNavigationModes(this, XYFocusNavigationModes.Enabled);
+            AddHandler(KeyDownEvent, OnTvPlaybackKeyDown, RoutingStrategies.Tunnel);
+            AddHandler(KeyUpEvent, OnTvPlaybackKeyUp, RoutingStrategies.Tunnel);
+            AddHandler(LostFocusEvent, OnTvPlaybackLostFocus, RoutingStrategies.Bubble);
+            AddHandler(GotFocusEvent, OnTvGotFocus, RoutingStrategies.Bubble);
+            AddHandler(KeyDownEvent, OnTvNavigationKeyDown, RoutingStrategies.Tunnel);
+            _tvSeekTimer.Tick += OnTvSeekTick;
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -109,10 +129,19 @@ public partial class MainView : UserControl
         {
             NavigateRoot(_viewModel.ActiveNavigationKey, closeMenuOnNavigate: false);
         }
+
+        if (PlatformApplicationService.IsTelevision)
+        {
+            LayoutUpdated += OnTvLayoutUpdated;
+            Dispatcher.UIThread.Post(FocusTvStartingControl, DispatcherPriority.Loaded);
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        ++_tvNavigationVersion;
+        StopTvSeeking();
+        LayoutUpdated -= OnTvLayoutUpdated;
         AppShell.PropertyChanged -= AppShell_PropertyChanged;
         AppShell.UnhandledBackRequested -= OnUnhandledBackRequested;
 
@@ -131,6 +160,262 @@ public partial class MainView : UserControl
         AuthSessionService.Instance.SessionExpired -= OnSessionExpired;
 
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnTvPlaybackKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Source is not Visual source ||
+            source.FindAncestorOfType<LuminaPlaybackSlider>(true) is not { } slider ||
+            !slider.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        if (e.Key is Key.Up or Key.Down)
+        {
+            StopTvSeeking();
+            var next = TopLevel.GetTopLevel(this)?.FocusManager?.FindNextElement(
+                e.Key == Key.Up ? NavigationDirection.Up : NavigationDirection.Down);
+            next?.Focus(NavigationMethod.Directional);
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Left or Key.Right)
+        {
+            e.Handled = true;
+            if (_tvSeekKey == e.Key && _tvSeekSlider == slider)
+            {
+                return;
+            }
+
+            StopTvSeeking();
+            _tvSeekKey = e.Key;
+            _tvSeekSlider = slider;
+            AdjustTvPlayback(slider, e.Key, 5);
+            _tvSeekTimer.Interval = TimeSpan.FromMilliseconds(600);
+            _tvSeekTimer.Start();
+        }
+    }
+
+    private void OnTvPlaybackKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == _tvSeekKey)
+        {
+            StopTvSeeking();
+            e.Handled = true;
+        }
+    }
+
+    private void OnTvPlaybackLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (_tvSeekSlider != null && !_tvSeekSlider.IsKeyboardFocusWithin)
+        {
+            StopTvSeeking();
+        }
+    }
+
+    private void OnTvSeekTick(object? sender, EventArgs e)
+    {
+        if (_tvSeekSlider is not { IsKeyboardFocusWithin: true } slider || _tvSeekKey is not { } key)
+        {
+            StopTvSeeking();
+            return;
+        }
+
+        AdjustTvPlayback(slider, key, 10);
+        _tvSeekTimer.Interval = TimeSpan.FromMilliseconds(200);
+    }
+
+    private static void AdjustTvPlayback(LuminaPlaybackSlider slider, Key key, double seconds)
+    {
+        var target = Math.Clamp(slider.Value + (key == Key.Right ? seconds : -seconds), slider.Minimum, slider.Maximum);
+        slider.SetCurrentValue(LuminaPlaybackSlider.ValueProperty, target);
+    }
+
+    private void StopTvSeeking()
+    {
+        _tvSeekTimer.Stop();
+        _tvSeekSlider = null;
+        _tvSeekKey = null;
+    }
+
+    private void OnTvGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (e.Source is Control control && e.NavigationMethod == NavigationMethod.Directional)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (control.IsFocused && TopLevel.GetTopLevel(control) != null)
+                {
+                    control.BringIntoView(new Rect(control.Bounds.Size).Inflate(12));
+                }
+            }, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void OnTvNavigationKeyDown(object? sender, KeyEventArgs e)
+    {
+        var navigationVersion = ++_tvNavigationVersion;
+        if (e.Source is not Control control || control is not (Button or LuminaCard))
+        {
+            return;
+        }
+
+        if (control is LuminaCard && e.Key is Key.Enter or Key.Space)
+        {
+            var command = LuminaCommand.GetTappedCommand(control);
+            var parameter = LuminaCommand.GetTappedCommandParameter(control);
+            if (command?.CanExecute(parameter) == true)
+            {
+                command.Execute(parameter);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        var direction = e.Key switch
+        {
+            Key.Up => NavigationDirection.Up,
+            Key.Down => NavigationDirection.Down,
+            Key.Left => NavigationDirection.Left,
+            Key.Right => NavigationDirection.Right,
+            _ => (NavigationDirection?)null
+        };
+        if (direction == null)
+        {
+            return;
+        }
+
+        var horizontal = e.Key is Key.Left or Key.Right;
+        var songItem = control.FindAncestorOfType<MusicSongItem>();
+        if (songItem != null && horizontal)
+        {
+            return;
+        }
+        if (TryMoveTvListItem(songItem ?? control, e.Key, navigationVersion))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        foreach (var ancestor in control.GetVisualAncestors())
+        {
+            if (ancestor is not ScrollViewer scroll ||
+                (horizontal ? scroll.HorizontalScrollBarVisibility == ScrollBarVisibility.Disabled ||
+                              scroll.Extent.Width <= scroll.Viewport.Width + 1
+                            : scroll.VerticalScrollBarVisibility == ScrollBarVisibility.Disabled ||
+                              scroll.Extent.Height <= scroll.Viewport.Height + 1))
+            {
+                continue;
+            }
+
+            var focusManager = TopLevel.GetTopLevel(this)?.FocusManager;
+            var options = new FindNextElementOptions
+            {
+                SearchRoot = scroll,
+                FocusedElement = control,
+                IgnoreOcclusivity = true
+            };
+            if (focusManager?.FindNextElement(direction.Value, options) is { } next &&
+                next is Visual visual && visual.GetVisualAncestors().Contains(scroll) &&
+                next != control && next.Focus(NavigationMethod.Directional))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            var offset = scroll.Offset;
+            var step = horizontal ? scroll.Viewport.Width * 0.6 : scroll.Viewport.Height * 0.6;
+            var forward = e.Key is Key.Down or Key.Right;
+            var current = horizontal ? offset.X : offset.Y;
+            var maximum = horizontal
+                ? scroll.Extent.Width - scroll.Viewport.Width
+                : scroll.Extent.Height - scroll.Viewport.Height;
+            var target = Math.Clamp(current + (forward ? step : -step), 0, maximum);
+            if (Math.Abs(target - current) < 1)
+            {
+                continue;
+            }
+
+            scroll.Offset = horizontal ? new Vector(target, offset.Y) : new Vector(offset.X, target);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (navigationVersion == _tvNavigationVersion && control.IsFocused && TopLevel.GetTopLevel(scroll) != null)
+                {
+                    if (focusManager?.FindNextElement(direction.Value, options) is Visual targetVisual &&
+                        targetVisual is IInputElement targetElement && targetVisual.GetVisualAncestors().Contains(scroll))
+                    {
+                        targetElement.Focus(NavigationMethod.Directional);
+                    }
+                }
+            }, DispatcherPriority.Loaded);
+            e.Handled = true;
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.FindNextElement(direction.Value) is { } outside &&
+            outside != control && outside.Focus(NavigationMethod.Directional))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private bool TryMoveTvListItem(Control control, Key key, int navigationVersion)
+    {
+        if (control.FindAncestorOfType<ItemsControl>() is not { } items)
+        {
+            return false;
+        }
+
+        var song = control is MusicSongItem && key is (Key.Up or Key.Down);
+        var card = control is LuminaCard && key is (Key.Left or Key.Right) &&
+                   items.ItemsPanelRoot is VirtualizingStackPanel { Orientation: Avalonia.Layout.Orientation.Horizontal };
+        if (!song && !card)
+        {
+            return false;
+        }
+
+        var index = items.Items.IndexOf(control.DataContext);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var nextIndex = index + (key is Key.Down or Key.Right ? 1 : -1);
+        if (nextIndex < 0 || nextIndex >= items.ItemCount)
+        {
+            return card && key == Key.Right;
+        }
+        if (song && items.Items[nextIndex] is not KugouSong)
+        {
+            return false;
+        }
+
+        var nextItem = items.Items[nextIndex];
+        // Realize the next item before moving focus; the next container may not exist yet.
+        items.ScrollIntoView(nextIndex);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (navigationVersion != _tvNavigationVersion || TopLevel.GetTopLevel(items) == null ||
+                nextIndex >= items.ItemCount || !Equals(items.Items[nextIndex], nextItem))
+            {
+                return;
+            }
+
+            var container = items.ContainerFromIndex(nextIndex);
+            if (song)
+            {
+                var nextSong = container?.GetVisualDescendants().OfType<MusicSongItem>().FirstOrDefault();
+                if (nextSong?.FocusPlayButton() == true)
+                {
+                    nextSong.BringIntoView(new Rect(nextSong.Bounds.Size).Inflate(12));
+                }
+            }
+            else
+            {
+                container?.GetVisualDescendants().OfType<LuminaCard>().FirstOrDefault()?.Focus(NavigationMethod.Directional);
+            }
+        }, DispatcherPriority.Loaded);
+        return true;
     }
 
     private void OnAddSongToPlaylistRequested(KugouSong song)
@@ -213,6 +498,13 @@ public partial class MainView : UserControl
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (PlatformApplicationService.IsTelevision &&
+            e.PropertyName == nameof(MainViewModel.IsFirstLaunchDisclaimerDialogOpen) &&
+            _viewModel?.IsFirstLaunchDisclaimerDialogOpen == false)
+        {
+            Dispatcher.UIThread.Post(FocusTvStartingControl, DispatcherPriority.Loaded);
+        }
+
         if (e.PropertyName == nameof(MainViewModel.IsQueueOpen))
         {
             if (_viewModel?.IsQueueOpen == true && _viewModel.Player.CurrentSong != null)
@@ -237,6 +529,24 @@ public partial class MainView : UserControl
             NavigateRoot(_viewModel.ActiveNavigationKey);
         }
     }
+
+    private void FocusTvStartingControl()
+    {
+        if (TopLevel.GetTopLevel(this) == null || _viewModel == null)
+        {
+            return;
+        }
+
+        var focused = _viewModel.IsFirstLaunchDisclaimerDialogOpen
+            ? TvDisclaimerDecline.Focus(NavigationMethod.Directional)
+            : TvSearchNavigation.Focus(NavigationMethod.Directional);
+        if (focused)
+        {
+            LayoutUpdated -= OnTvLayoutUpdated;
+        }
+    }
+
+    private void OnTvLayoutUpdated(object? sender, EventArgs e) => FocusTvStartingControl();
 
     private void UpdatePageBottomInset()
     {

@@ -1,6 +1,7 @@
 using Android.App;
 using Android;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Avalonia;
 using Avalonia.Android;
@@ -23,6 +24,7 @@ namespace KuGouMusicAvalonia.Android;
     Icon = "@mipmap/ic_launcher",
     MainLauncher = true,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { "android.intent.category.LEANBACK_LAUNCHER" })]
 public class MainActivity : AvaloniaMainActivity, IServiceConnection
 {
     private const int NotificationPermissionRequestCode = 1001;
@@ -31,16 +33,23 @@ public class MainActivity : AvaloniaMainActivity, IServiceConnection
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        var uiModeManager = GetSystemService(UiModeService) as UiModeManager;
+        PlatformApplicationService.IsTelevision =
+            uiModeManager?.CurrentModeType == UiMode.TypeTelevision
+            || Intent?.HasCategory("android.intent.category.LEANBACK_LAUNCHER") == true;
         PlatformStoragePaths.ExternalDownloadsDirectory = "Music/VibeMusic";
         PlatformAudioStorage.Initialize(new AndroidMediaStoreAudioStorage(this));
         InitializeUpdateSupport();
 
         base.OnCreate(savedInstanceState);
         // TODO: Remove this workaround when https://github.com/AvaloniaUI/Avalonia/issues/21861 is fixed.
-        if (!FontManager.Current.TryMatchCharacter('中', FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
-                null, System.Globalization.CultureInfo.CurrentUICulture, out _))
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.Bold, FontWeight.Black })
         {
-            global::Android.Util.Log.Warn("VibeMusic", "Could not initialize the system CJK font fallback.");
+            if (!FontManager.Current.TryMatchCharacter('中', FontStyle.Normal, weight, FontStretch.Normal,
+                    null, System.Globalization.CultureInfo.CurrentUICulture, out _))
+            {
+                global::Android.Util.Log.Warn("VibeMusic", $"Could not initialize the system CJK font fallback for {weight}.");
+            }
         }
         PlatformApplicationService.ExitApplication = FinishAndRemoveTask;
 

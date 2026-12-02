@@ -94,7 +94,7 @@
             </lumina:LuminaButton.Icon>
           </Button>
         </lumina:LuminaPopConfirm>
-        <Button Classes="Primary Icon" Width="36" Height="36" CornerRadius="18"
+        <Button x:Name="PlaySongButton" Classes="Primary Icon" Width="36" Height="36" CornerRadius="18"
                 ToolTip.Tip="{Binding PlayButtonToolTip, ElementName=Root}"
                 Background="{DynamicResource MusicPrimaryGradient}"
                 Command="{Binding PlayCommand, ElementName=Root}"
