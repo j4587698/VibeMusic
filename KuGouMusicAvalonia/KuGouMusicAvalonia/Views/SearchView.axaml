@@ -15,7 +15,7 @@
              x:DataType="vm:SearchViewModel"
              x:CompileBindings="True">
   <Grid>
-  <controls:PageInsetListBox ItemsSource="{Binding PageItems}"
+  <controls:PageInsetListBox x:Name="SearchResultsList" ItemsSource="{Binding PageItems}"
                              Background="Transparent"
                              BorderThickness="0"
                              BasePadding="0"

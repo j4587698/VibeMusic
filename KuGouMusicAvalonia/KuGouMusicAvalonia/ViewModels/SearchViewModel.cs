@@ -388,8 +388,15 @@ public partial class SearchViewModel : ViewModelBase
 
     private void RebuildPageItems()
     {
-        PageItems.Clear();
-        PageItems.Add(SearchHeaderSection.Instance);
+        if (PageItems.Count == 0)
+        {
+            PageItems.Add(SearchHeaderSection.Instance);
+        }
+
+        while (PageItems.Count > 1)
+        {
+            PageItems.RemoveAt(PageItems.Count - 1);
+        }
         foreach (var song in SearchResults)
         {
             PageItems.Add(song);

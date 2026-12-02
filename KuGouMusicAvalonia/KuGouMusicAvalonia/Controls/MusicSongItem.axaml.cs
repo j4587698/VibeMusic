@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Input;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using KuGou.Lite;
@@ -18,6 +19,8 @@ public partial class MusicSongItem : UserControl
     }
 
     public ICommand ConfirmRemoveFromPlaylistCommand { get; }
+
+    public bool FocusPlayButton() => PlaySongButton.Focus(NavigationMethod.Directional);
 
     private void ConfirmRemoveFromPlaylist()
     {

@@ -17,6 +17,29 @@
     <vm:MainViewModel />
   </Design.DataContext>
   <UserControl.Styles>
+    <Style Selector=":is(UserControl).tv lumina|LuminaCard.Interactive">
+      <Setter Property="Focusable" Value="True" />
+    </Style>
+    <Style Selector=":is(UserControl).tv :is(Control)">
+      <Setter Property="FocusAdorner">
+        <FocusAdornerTemplate>
+          <Border BorderBrush="{DynamicResource MusicPrimaryBrush}"
+                  BorderThickness="1.5"
+                  CornerRadius="{ReflectionBinding (AdornerLayer.AdornedElement).CornerRadius, RelativeSource={RelativeSource Self}, FallbackValue=10}"
+                  IsHitTestVisible="False" />
+        </FocusAdornerTemplate>
+      </Setter>
+    </Style>
+    <Style Selector=":is(UserControl).tv lumina|LuminaNavigationItem">
+      <Setter Property="FocusAdorner">
+        <FocusAdornerTemplate>
+          <Border BorderBrush="{DynamicResource MusicPrimaryBrush}"
+                  BorderThickness="1.5"
+                  CornerRadius="10"
+                  IsHitTestVisible="False" />
+        </FocusAdornerTemplate>
+      </Setter>
+    </Style>
     <Style Selector="Button.Ghost.BottomTab">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -90,7 +113,7 @@
           <lumina:LuminaNavigationItem Header="乐库" NavigationKey="NavPlaylists" Icon="{x:Static material:MaterialIconKind.PlaylistMusic}" />
           <lumina:LuminaNavigationItem Header="歌手" NavigationKey="NavArtists" Icon="{x:Static material:MaterialIconKind.AccountMusic}" />
           <lumina:LuminaNavigationItem Header="排行" NavigationKey="NavRankings" Icon="{x:Static material:MaterialIconKind.ChartBar}" />
-          <lumina:LuminaNavigationItem Header="搜索" NavigationKey="NavSearch" Icon="{x:Static material:MaterialIconKind.Magnify}" />
+          <lumina:LuminaNavigationItem x:Name="TvSearchNavigation" Header="搜索" NavigationKey="NavSearch" Icon="{x:Static material:MaterialIconKind.Magnify}" />
           <lumina:LuminaNavigationItem Header="我的" NavigationKey="NavSettings" Icon="{x:Static material:MaterialIconKind.AccountCircle}" />
         </lumina:LuminaNavigationView>
       </lumina:LuminaShell.MenuContent>
@@ -473,7 +496,7 @@
           <!-- 底部按钮操作栏 -->
           <Border Grid.Row="2" Padding="16,14,16,20" BorderBrush="{DynamicResource LuminaDividerBrush}" BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
-              <Button Classes="Outline" Command="{Binding DeclineFirstLaunchDisclaimerCommand}" Height="42" CornerRadius="21" Padding="16,0" BorderBrush="{DynamicResource LuminaDividerBrush}">
+              <Button x:Name="TvDisclaimerDecline" Classes="Outline" Command="{Binding DeclineFirstLaunchDisclaimerCommand}" Height="42" CornerRadius="21" Padding="16,0" BorderBrush="{DynamicResource LuminaDividerBrush}">
                 <TextBlock Text="不同意并退出" FontWeight="Bold" Foreground="{DynamicResource MusicTextSoftBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Button>
               <Button Grid.Column="1" Classes="Primary" Command="{Binding AcceptFirstLaunchDisclaimerCommand}" Height="42" CornerRadius="21" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" Background="{DynamicResource MusicPrimaryGradient}">
