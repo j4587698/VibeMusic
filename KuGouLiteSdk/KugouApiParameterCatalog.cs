@@ -63,7 +63,12 @@ public static class KugouApiParameterCatalog
         "desc": "密码"
       }
     ],
-    "optional": []
+    "optional": [
+      {
+        "name": "code",
+        "desc": "密码登录所需的验证码（如有）"
+      }
+    ]
   },
   {
     "route": "/login/openplat",

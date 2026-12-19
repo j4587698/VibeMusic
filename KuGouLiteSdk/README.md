@@ -6,10 +6,10 @@
 
 - 固定概念版参数：`appid=3116`、`clientver=11440`、概念版 Android 签名盐、概念版 RSA 公钥。
 - 核心请求：`KugouLiteClient.SendAsync(KugouRequest)`，可直接构造任意酷狗上游请求。
-- 全量入口：`KugouApiCatalog.All` 已完整登记原 Node.js API 中 150+ 个路由（包括最新版曲谱接口），可通过 `InvokeRouteAsync(route, parameters)` 直接调用。
+- 全量入口：`KugouApiCatalog.All` 覆盖上游快照 `786fe07514b99158d19b24f7f5cea11977a1db67` 的 240 个公开模块对应路由，可通过 `InvokeRouteAsync(route, parameters)` 调用。路由覆盖不代表上游的每一种参数组合均已通过真实账号验证。
 - 参数元数据：`KugouApiParameterCatalog.All` 抽取了路由的输入参数限制。
 - EchoMusic 强类型输出层：按 EchoMusic 的 `models` + `mappers` 增加 `KugouSong`、`KugouPlaylist`、`KugouAlbum`、`KugouArtist`、`KugouRank`、`KugouComment`、`KugouUser`、`KugouVideo`、`KugouAudioUrl` 等 DTO；typed result 会保留 `Raw` 原始响应。
-- AOT DTO 层：155 个目录接口都有独立的 `*ResponseDto`，并全部加入 `KugouJsonSerializerContext` 源生成上下文；可通过 `InvokeRouteDtoAsync()` 返回 AOT 友好的 `KugouRouteDtoResult`，不必只处理 `BodyText`。
+- AOT DTO 层：常用接口提供独立的 `*ResponseDto`；新增路由可使用通用 `KugouRouteResponseDto`。通过 `InvokeRouteDtoAsync()` 返回 AOT 友好的 `KugouRouteDtoResult`。
 - Cookie/设备态：自动生成并维护 `KUGOU_API_GUID`、`KUGOU_API_MID`、`KUGOU_API_DEV`、`KUGOU_API_MAC`、`token`、`userid`、`dfid` 等。
 - 签名/加密：Android/Web/Register 签名、AES-CBC、RSA Raw、RSA PKCS#1、歌单/云盘 AES、KRC 歌词解码。
 - 强类型高阶方法：
@@ -57,7 +57,7 @@ dotnet build
 输出 DLL：
 
 ```text
-bin/Debug/net8.0/KuGouLiteSdk.dll
+bin/Debug/net11.0/KuGouLiteSdk.dll
 ```
 
 Release：
@@ -65,6 +65,12 @@ Release：
 ```powershell
 dotnet build -c Release
 ```
+
+协议回归测试：`dotnet run --project ..\KuGouLiteSdk.Tests\KuGouLiteSdk.Tests.csproj`。密码登录可通过 `LoginByPasswordAsync(username, password, code)` 传入额外验证码；原有不传验证码的重载保持可用。
+
+音效与耳机相关接口可通过 `/effects/artist`、`/effects/brand`、`/effects/brand/detail`、`/effects/car/brand`、`/effects/car/brand/lists`、`/effects/match`、`/get/mode/info` 和 `/get/model` 调用。上游许可见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
+
+一起听、歌单导入等多操作接口通过 `parameters["operation"]` 选择操作；复杂路由的输入放在 `parameters` 中，不要将 `body` 参数用作操作输入。上传接口在 `parameters["data"]` 中接收 `byte[]`；头像上传还接受 `imgFile` 的 base64/data URL。QQ 扫码检查需要原样传回创建接口返回的会话字段。自行注入 `HttpClient` 时，应关闭自动重定向，以便 SDK 校验 QQ 登录跳转目标。上传、删除、发消息和播放上报会修改账号数据，请仅在明确需要时调用。
 
 ## 使用示例
 
@@ -104,7 +110,7 @@ var rank = await client.InvokeRouteAsync("/rank/list", new Dictionary<string, ob
 });
 Console.WriteLine(rank.BodyText);
 
-// 4.1 AOT DTO 调用：155 个目录接口都有对应 ResponseDto 元数据。
+// 4.1 AOT DTO 调用。
 var rankDto = await client.InvokeRouteDtoAsync(
   "/rank/list",
   KugouRouteRequestDto.FromParameters(("withsong", 1)));

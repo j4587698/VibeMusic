@@ -5,7 +5,9 @@ using System.Threading;
 using Avalonia;
 using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
+#if WINDOWS
 using LuminaUI.Video.Windows;
+#endif
 #if DEBUG
 using LuminaUI.Diagnostics;
 #endif
@@ -65,6 +67,7 @@ sealed class Program
         }
         finally
         {
+            MacNowPlayingManager.DisposeCurrent();
             if (hasSingleInstance)
             {
                 singleInstanceMutex.ReleaseMutex();
@@ -105,18 +108,27 @@ sealed class Program
     {
         MvVideoPlayerService.PlayerFactory = static () =>
         {
+#if WINDOWS
             if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
             {
                 throw new PlatformNotSupportedException("LuminaUI 视频播放需要 Windows 10 19041 或更高版本");
             }
 
             return new WindowsVideoPlayer();
+#else
+            throw new PlatformNotSupportedException("当前桌面平台尚未配置 MV 视频播放器");
+#endif
         };
 
         PlatformAudioStorage.Initialize(new FileSystemAudioStorage(() => MusicService.DownloadDirectory));
         PlatformUpdateInstaller.Initialize(new DesktopUpdateInstaller());
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .AfterSetup(_ =>
+            {
+                MacApplicationIcon.Initialize();
+                MacNowPlayingManager.Initialize();
+            })
 #if DEBUG
             .UseLuminaUIDiagnostics()
 #endif

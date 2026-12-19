@@ -95,6 +95,42 @@
             </Grid>
           </Border>
 
+          <Border CornerRadius="18" Background="{DynamicResource MusicGlassBrush}" BorderBrush="{DynamicResource MusicOutlineBrush}" BorderThickness="1" Padding="14">
+            <StackPanel Spacing="10">
+              <TextBlock Text="导入歌单" FontSize="20" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" />
+              <TextBlock Text="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).ImportStatus}"
+                         TextWrapping="Wrap" Foreground="{DynamicResource MusicTextSoftBrush}" />
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10"
+                    IsEnabled="{Binding !$parent[UserControl].((vm:PlaylistsViewModel)DataContext).IsImportBusy}">
+                <TextBox Text="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).ImportUrl}"
+                         PlaceholderText="粘贴完整的歌单分享链接" />
+                <lumina:LuminaPopConfirm Grid.Column="1" Classes="Danger"
+                                         PopupHeader="导入歌单？"
+                                         PopupContent="将分享链接提交给酷狗解析和导入，可能会在当前账号中创建歌单。"
+                                         ConfirmText="提交导入"
+                                         CancelText="取消"
+                                         ConfirmCommand="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).ImportPlaylistCommand}">
+                  <lumina:LuminaPopConfirm.Icon>
+                    <icons:MaterialIcon Kind="Import" Width="22" Height="22" />
+                  </lumina:LuminaPopConfirm.Icon>
+                  <Button Classes="Primary Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource MusicPrimaryGradient}" Padding="0"
+                          ToolTip.Tip="提交导入" AutomationProperties.Name="提交导入" lumina:LuminaButton.IconSize="22">
+                    <icons:MaterialIcon Kind="Import" Width="22" Height="22" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+                  </Button>
+                </lumina:LuminaPopConfirm>
+                <TextBox Grid.Row="1" Text="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).ImportTaskIds}"
+                         PlaceholderText="导入任务 ID（提交后自动填写）" />
+                <Button Grid.Row="1" Grid.Column="1" Classes="Ghost Icon" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource LuminaHoverBackgroundBrush}" Padding="0"
+                        ToolTip.Tip="查询进度并刷新歌单" AutomationProperties.Name="查询进度并刷新歌单" lumina:LuminaButton.IconSize="22"
+                        Command="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).CheckImportCommand}">
+                  <icons:MaterialIcon Kind="Refresh" Width="22" Height="22" Foreground="{DynamicResource MusicTextBrush}" />
+                </Button>
+              </Grid>
+              <ProgressBar IsIndeterminate="True" Height="4"
+                           IsVisible="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).IsImportBusy}" />
+            </StackPanel>
+          </Border>
+
           <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding $parent[UserControl].((vm:PlaylistsViewModel)DataContext).UserPlaylists}">
               <ItemsControl.ItemsPanel>

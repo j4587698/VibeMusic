@@ -12,6 +12,7 @@ using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
 using QRCoder;
 using System;
+using System.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -19,6 +20,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using SimpleAudioPlayer;
 
 namespace KuGouMusicAvalonia.ViewModels;
 
@@ -27,6 +29,20 @@ public partial class SettingsViewModel : ViewModelBase
     private CancellationTokenSource? _qrPollingCts;
     private decimal _lastValidFloatingLyricsFontSize = (decimal)FloatingLyricsService.DefaultFontSize;
     private static readonly TimeSpan ProfileRetryDelay = TimeSpan.FromMilliseconds(1500);
+    private bool _isApplyingEqualizerPreset;
+
+    private static readonly IReadOnlyDictionary<string, float[]> EqualizerPresetGains =
+        new Dictionary<string, float[]>(StringComparer.Ordinal)
+        {
+            ["平直"] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ["低音增强"] = [6, 5, 4, 3, 1, 0, 0, 0, 0, 0],
+            ["流行"] = [-1, 0, 3, 5, 4, 1, -1, -1, 0, 0],
+            ["摇滚"] = [4, 3, 2, 0, -2, -1, 2, 4, 5, 5],
+            ["古典"] = [4, 3, 2, 1, -1, -1, 0, 2, 3, 4],
+            ["爵士"] = [3, 2, 1, 2, -2, -2, 0, 2, 3, 4],
+            ["人声"] = [-2, -1, 0, 2, 4, 5, 3, 1, 0, -1],
+            ["高音增强"] = [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]
+        };
 
     private UpdateAsset? _pendingUpdate;
     private string? _pendingUpdateVersion;
@@ -182,6 +198,19 @@ public partial class SettingsViewModel : ViewModelBase
     private bool _preferKrc;
 
     [ObservableProperty]
+    private bool _equalizerEnabled;
+
+    [ObservableProperty]
+    private string _equalizerStatusText = "均衡器已关闭";
+
+    [ObservableProperty]
+    private string _selectedEqualizerPreset = "平直";
+
+    public ObservableCollection<EqualizerBandViewModel> EqualizerBands { get; } = new();
+    public IReadOnlyList<string> EqualizerPresetOptions { get; } =
+        ["自定义", "平直", "低音增强", "流行", "摇滚", "古典", "爵士", "人声", "高音增强"];
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FloatingLyricsFontSizeText))]
     private decimal? _floatingLyricsFontSize = (decimal)FloatingLyricsService.DefaultFontSize;
 
@@ -282,6 +311,22 @@ public partial class SettingsViewModel : ViewModelBase
         DownloadDirectory = MusicService.DownloadDirectory;
         DefaultPlaybackQuality = MusicService.DefaultPlaybackQuality;
         PreferKrc = MusicService.PreferKrc;
+        var equalizerGains = MusicService.EqualizerGains;
+        var frequencies = AudioEqualizer.CenterFrequenciesHz;
+        for (var i = 0; i < AudioEqualizer.BandCount; i++)
+        {
+            var frequency = frequencies[i];
+            var label = frequency >= 1000
+                ? $"{frequency / 1000:0.#} kHz"
+                : $"{frequency:0} Hz";
+            var band = new EqualizerBandViewModel(label, equalizerGains[i]);
+            band.PropertyChanged += OnEqualizerBandPropertyChanged;
+            EqualizerBands.Add(band);
+        }
+        SelectedEqualizerPreset = EqualizerPresetGains
+            .FirstOrDefault(preset => preset.Value.SequenceEqual(equalizerGains))
+            .Key ?? "自定义";
+        EqualizerEnabled = MusicService.EqualizerEnabled;
         FloatingLyricsFontSize = _lastValidFloatingLyricsFontSize;
         FloatingLyricsService.Instance.StateChanged += OnFloatingLyricsStateChanged;
         ShellNavigationService.Instance.PlaylistsRefreshRequested += () =>
@@ -331,6 +376,72 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnPreferKrcChanged(bool value)
     {
         MusicService.PreferKrc = value;
+    }
+
+    partial void OnEqualizerEnabledChanged(bool value)
+    {
+        MusicService.EqualizerEnabled = value;
+        ApplyEqualizerSettings(forceApply: true);
+    }
+
+    partial void OnSelectedEqualizerPresetChanged(string value)
+    {
+        if (!EqualizerPresetGains.TryGetValue(value, out var gains))
+        {
+            return;
+        }
+
+        _isApplyingEqualizerPreset = true;
+        try
+        {
+            for (var i = 0; i < EqualizerBands.Count; i++)
+            {
+                EqualizerBands[i].GainDb = gains[i];
+            }
+        }
+        finally
+        {
+            _isApplyingEqualizerPreset = false;
+        }
+
+        ApplyEqualizerSettings();
+    }
+
+    private void OnEqualizerBandPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!_isApplyingEqualizerPreset && e.PropertyName == nameof(EqualizerBandViewModel.GainDb))
+        {
+            SelectedEqualizerPreset = "自定义";
+            ApplyEqualizerSettings();
+        }
+    }
+
+    private void ApplyEqualizerSettings(bool forceApply = false)
+    {
+        var gains = new float[AudioEqualizer.BandCount];
+        for (var i = 0; i < gains.Length; i++)
+        {
+            gains[i] = (float)EqualizerBands[i].GainDb;
+        }
+
+        MusicService.EqualizerGains = gains;
+        if (!EqualizerEnabled && !forceApply)
+        {
+            EqualizerStatusText = "均衡器已关闭，频段设置已保存";
+            return;
+        }
+
+        try
+        {
+            var applied = PlayerService.Instance.SetEqualizer(EqualizerEnabled, gains);
+            EqualizerStatusText = applied
+                ? (EqualizerEnabled ? "均衡器已实时应用" : "均衡器已关闭")
+                : (EqualizerEnabled ? "设置已保存，将在播放时应用" : "均衡器已关闭");
+        }
+        catch (NotSupportedException)
+        {
+            EqualizerStatusText = "当前音频运行库不支持均衡器";
+        }
     }
 
     partial void OnFloatingLyricsFontSizeChanged(decimal? value)

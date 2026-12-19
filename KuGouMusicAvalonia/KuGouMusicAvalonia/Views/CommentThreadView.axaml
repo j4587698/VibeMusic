@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:KuGouMusicAvalonia.ViewModels"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:kugou="clr-namespace:KuGou.Lite;assembly=KuGouLiteSdk"
+             xmlns:lumina="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
+             x:Class="KuGouMusicAvalonia.Views.CommentThreadView"
+             x:DataType="vm:CommentThreadViewModel"
+             x:CompileBindings="True">
+  <Border Background="{DynamicResource MusicSurfaceBrush}" BorderBrush="{DynamicResource MusicPrimaryBrush}"
+          BorderThickness="2,0,0,0" CornerRadius="0,10,10,0" Padding="10" Margin="12,0,0,0">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+        <Button Grid.Column="1" Classes="Ghost Icon" Width="30" Height="30" Command="{Binding RefreshCommand}"
+                IsEnabled="{Binding !IsLoading}" ToolTip.Tip="刷新回复">
+          <icons:MaterialIcon Kind="Refresh" Width="16" Height="16" Foreground="{DynamicResource MusicTextSoftBrush}" />
+        </Button>
+        <Button Grid.Column="2" Classes="Ghost Icon" Width="30" Height="30" Command="{Binding BackCommand}"
+                ToolTip.Tip="收起回复" AutomationProperties.Name="收起回复">
+          <icons:MaterialIcon Kind="ChevronUp" Width="18" Height="18" Foreground="{DynamicResource MusicTextSoftBrush}" />
+        </Button>
+      </Grid>
+      <Grid Grid.Row="1" RowDefinitions="*,Auto" RowSpacing="4">
+        <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Replies}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="kugou:KugouComment">
+                <Border Background="{DynamicResource MusicGlassBrush}" CornerRadius="8" Padding="8"
+                        Margin="10,0,0,0" BorderBrush="{DynamicResource MusicOutlineBrush}" BorderThickness="1,0,0,0">
+                  <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <TextBlock Text="{Binding UserName}" FontSize="11" FontWeight="Bold"
+                                 Foreground="{DynamicResource MusicPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Time}" FontSize="10"
+                                 Foreground="{DynamicResource MusicTextMutedBrush}" />
+                      <Button Grid.Column="2" Classes="Ghost" Padding="4,2"
+                              Command="{Binding $parent[UserControl].((vm:CommentThreadViewModel)DataContext).ReplyToCommentCommand}"
+                              CommandParameter="{Binding}" ToolTip.Tip="回复此评论">
+                        <TextBlock Text="回复" FontSize="11" Foreground="{DynamicResource MusicTextSoftBrush}" />
+                      </Button>
+                    </Grid>
+                    <TextBlock Text="{Binding Content}" FontSize="12" Foreground="{DynamicResource MusicTextBrush}"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <Button Grid.Row="1" Classes="Ghost Icon" Width="30" Height="30" HorizontalAlignment="Center"
+                IsVisible="{Binding CanLoadMore}" Command="{Binding LoadMoreCommand}"
+                ToolTip.Tip="加载更多回复">
+          <icons:MaterialIcon Kind="ChevronDown" Width="16" Height="16" Foreground="{DynamicResource MusicTextSoftBrush}" />
+        </Button>
+      </Grid>
+      <StackPanel Grid.Row="2" Spacing="6">
+        <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="{DynamicResource MusicTextSoftBrush}"
+                   TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="回复" FontSize="11" Foreground="{DynamicResource MusicTextSoftBrush}" />
+            <TextBlock Text="{Binding ReplyTargetUserName}" FontSize="11" FontWeight="Bold"
+                       Foreground="{DynamicResource MusicPrimaryBrush}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="Ghost" Padding="4,2"
+                  IsVisible="{Binding IsReplyingToNestedComment}" Command="{Binding ReplyToRootCommand}"
+                  ToolTip.Tip="改为回复原评论">
+            <TextBlock Text="回复原评论" FontSize="11" Foreground="{DynamicResource MusicTextSoftBrush}" />
+          </Button>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <TextBox Text="{Binding Draft}" PlaceholderText="写下回复..."
+                   MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="38" MaxHeight="70" />
+          <Button Grid.Column="1" Classes="Primary Icon" Width="36" Height="36" CornerRadius="18"
+                  VerticalAlignment="Bottom" Command="{Binding SendCommand}" IsEnabled="{Binding !IsSending}"
+                  ToolTip.Tip="发送回复">
+            <icons:MaterialIcon Kind="Send" Width="18" Height="18" Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" />
+          </Button>
+        </Grid>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

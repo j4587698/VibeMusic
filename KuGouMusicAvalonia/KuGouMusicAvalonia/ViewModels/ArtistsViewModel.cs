@@ -16,6 +16,7 @@ public sealed class ArtistCategoryOption
     public int Type { get; init; }
     public int SexType { get; init; }
     public int Musician { get; init; }
+    public bool IsFollowedList { get; init; }
 }
 
 public sealed class ArtistsHeaderSection
@@ -88,6 +89,7 @@ public partial class ArtistsViewModel : ViewModelBase
         ArtistCategories.Add(new ArtistCategoryOption { Name = "女歌手", Description = "热门女声", Type = 0, SexType = 2 });
         ArtistCategories.Add(new ArtistCategoryOption { Name = "组合", Description = "乐队组合", Type = 0, SexType = 3 });
         ArtistCategories.Add(new ArtistCategoryOption { Name = "音乐人", Description = "入驻音乐人", Type = 0, SexType = 0, Musician = 3 });
+        ArtistCategories.Add(new ArtistCategoryOption { Name = "已关注", Description = "我关注的歌手", IsFollowedList = true });
         SelectedArtistCategory = ArtistCategories.FirstOrDefault();
         RebuildPageItems();
         _ = LoadArtistsAsync();
@@ -134,7 +136,16 @@ public partial class ArtistsViewModel : ViewModelBase
         try
         {
             var category = SelectedArtistCategory;
-            var result = await MusicService.Client.GetArtistListTypedAsync(category.Type, category.SexType, category.Musician, hotSize: ArtistFetchSize);
+            if (category.IsFollowedList && !MusicService.IsLoggedIn)
+            {
+                StatusMessage = "登录后可查看已关注歌手";
+                return;
+            }
+
+            var result = category.IsFollowedList
+                ? await MusicService.Client.GetFollowedArtistsTypedAsync()
+                : await MusicService.Client.GetArtistListTypedAsync(category.Type, category.SexType, category.Musician, hotSize: ArtistFetchSize);
+            MusicService.EnsureResponseSuccess(result.Raw, category.IsFollowedList ? "获取已关注歌手失败" : "获取歌手分类失败");
             _allArtists.AddRange(result.Items
                 .Where(artist => artist.Id > 0)
                 .GroupBy(artist => artist.Id)
@@ -218,6 +229,11 @@ public partial class ArtistsViewModel : ViewModelBase
         if (SelectedArtistCategory is null)
         {
             return "请选择歌手分类";
+        }
+
+        if (SelectedArtistCategory.IsFollowedList && _allArtists.Count == 0)
+        {
+            return MusicService.IsLoggedIn ? "你还没有关注歌手" : "登录后可查看已关注歌手";
         }
 
         return _allArtists.Count > 0

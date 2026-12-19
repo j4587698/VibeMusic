@@ -69,6 +69,7 @@ public partial class NowPlayingView : UserControl
         {
             viewModel.IsWideLayout = width >= SplitLayoutMinWidth && width > height;
             viewModel.IsTightLandscape = width > height;
+            viewModel.CommentsPanelWidth = Math.Max(0, Math.Min(420, width - 24));
 
             // Calculate cover size based on available height
             // Reserve space for: top bar (~60), progress (~40), bottom controls (~50), margins (~40)

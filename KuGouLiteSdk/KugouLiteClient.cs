@@ -10,6 +10,7 @@ public sealed partial class KugouLiteClient : IDisposable
     private const string TokenExpiresAtKey = "KUGOU_SDK_TOKEN_EXPIRES_AT";
 
     private readonly HttpClient _httpClient;
+    private readonly HttpClient _qqHttpClient;
     private readonly bool _disposeHttpClient;
     private readonly KugouLiteOptions _options;
 
@@ -17,6 +18,7 @@ public sealed partial class KugouLiteClient : IDisposable
     {
         _options = options ?? new KugouLiteOptions();
         _httpClient = httpClient ?? new HttpClient();
+        _qqHttpClient = httpClient ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         _disposeHttpClient = httpClient is null;
         CookieStore = new KugouCookieStore(_options);
     }
@@ -233,7 +235,9 @@ public sealed partial class KugouLiteClient : IDisposable
 
     private void ApplyHeaders(HttpRequestMessage httpRequest, KugouRequest request, string dfid, string mid, string clientTime)
     {
-        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var headers = request.ClearDefaultHeaders
+            ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["User-Agent"] = _options.UserAgent,
             ["dfid"] = dfid,
@@ -476,6 +480,7 @@ public sealed partial class KugouLiteClient : IDisposable
         if (_disposeHttpClient)
         {
             _httpClient.Dispose();
+            _qqHttpClient.Dispose();
         }
     }
 }

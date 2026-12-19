@@ -6,6 +6,7 @@ using Avalonia.iOS;
 using Avalonia.Media;
 using KuGouMusicAvalonia.Services;
 using LuminaUI.Video.Apple;
+using System;
 using System.IO;
 
 namespace KuGouMusicAvalonia.iOS;
@@ -18,7 +19,8 @@ namespace KuGouMusicAvalonia.iOS;
 public partial class AppDelegate : AvaloniaAppDelegate<App>
 #pragma warning restore CA1711 // Identifiers should not have incorrect suffix
 {
-    public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
+    [Export("application:didFinishLaunchingWithOptions:")]
+    public new bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
         MvVideoPlayerService.PlayerFactory = static () =>
         {
@@ -34,7 +36,6 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
         PlatformStoragePaths.ExternalDownloadsDirectory = Path.Combine(docPath, "VibeMusic");
         Directory.CreateDirectory(PlatformStoragePaths.ExternalDownloadsDirectory);
         PlatformAudioStorage.Initialize(new FileSystemAudioStorage(() => MusicService.DownloadDirectory));
-
         var result = base.FinishedLaunching(application, launchOptions);
         PlatformApplicationService.ExitApplication = () => Environment.Exit(0);
         IosMediaControlManager.Instance.Initialize();

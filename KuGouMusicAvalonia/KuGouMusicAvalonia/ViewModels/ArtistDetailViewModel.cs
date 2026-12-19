@@ -37,6 +37,8 @@ public partial class ArtistDetailViewModel : ViewModelBase
     [ObservableProperty]
     private ObservableCollection<KugouSong> _songs = new();
 
+    public ObservableCollection<KugouAlbum> Albums { get; } = new();
+
     public ObservableCollection<object> PageItems { get; } = new();
 
     [ObservableProperty]
@@ -46,12 +48,39 @@ public partial class ArtistDetailViewModel : ViewModelBase
     private bool _isLoadingMore;
 
     [ObservableProperty]
+    private bool _isLoadingAlbums;
+
+    [ObservableProperty]
+    private string _albumStatusMessage = "正在加载专辑";
+
+    [ObservableProperty]
     private string _statusMessage = "正在加载歌手歌曲";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsArtistFollowed))]
+    [NotifyPropertyChangedFor(nameof(IsArtistNotFollowed))]
+    [NotifyPropertyChangedFor(nameof(FollowTooltip))]
+    private bool? _isFollowed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanToggleFollow))]
+    private bool _isUpdatingFollow;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFollowStatusMessage))]
+    private string _followStatusMessage = string.Empty;
 
     public string Title => Artist.Name;
     public string CoverUrl => Artist.Pic;
     public string Intro => Artist.Intro;
     public bool HasIntro => !string.IsNullOrWhiteSpace(Artist.Intro);
+    public bool IsArtistFollowed => IsFollowed == true;
+    public bool IsArtistNotFollowed => IsFollowed != true;
+    public bool CanToggleFollow => !IsUpdatingFollow && Artist.Id > 0 && MusicService.IsLoggedIn;
+    public bool HasFollowStatusMessage => !string.IsNullOrWhiteSpace(FollowStatusMessage);
+    public string FollowTooltip => !MusicService.IsLoggedIn
+        ? "登录后可关注歌手"
+        : IsFollowed == true ? "取消关注歌手" : "关注歌手";
     public string MetaText => Songs.Count > 0
         ? $"已加载 {Songs.Count}/{(_totalSongs > 0 ? _totalSongs : Songs.Count)} 首可播放歌曲 · 热度 {Artist.Heat} · {Artist.FansCount} 粉丝"
         : $"热度 {Artist.Heat} · {Artist.FansCount} 粉丝";
@@ -61,8 +90,76 @@ public partial class ArtistDetailViewModel : ViewModelBase
     public ArtistDetailViewModel(KugouArtist artist)
     {
         Artist = artist;
+        IsFollowed = artist.IsFollowed;
         RebuildPageItems();
         _ = LoadSongsAsync();
+        _ = LoadAlbumsAsync();
+    }
+
+    [RelayCommand]
+    private async Task LoadAlbumsAsync()
+    {
+        if (IsLoadingAlbums || Artist.Id <= 0) return;
+        IsLoadingAlbums = true;
+        AlbumStatusMessage = "正在加载专辑";
+        try
+        {
+            var result = await MusicService.Client.GetArtistAlbumsTypedAsync(Artist.Id, page: 1, pageSize: 30);
+            MusicService.EnsureResponseSuccess(result.Raw, "获取歌手专辑失败");
+            Albums.Clear();
+            foreach (var album in result.Items.Where(album => album.Id > 0))
+            {
+                Albums.Add(album);
+            }
+
+            AlbumStatusMessage = Albums.Count > 0
+                ? $"共 {(result.Total > 0 ? result.Total : Albums.Count)} 张专辑"
+                : "暂无专辑";
+        }
+        catch (System.Exception ex)
+        {
+            AlbumStatusMessage = $"专辑加载失败：{ex.Message}";
+        }
+        finally
+        {
+            IsLoadingAlbums = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenAlbum(KugouAlbum album)
+    {
+        if (album is { Id: > 0 })
+        {
+            ShellNavigationService.Instance.OpenAlbumDetail(album);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleFollowAsync()
+    {
+        if (!CanToggleFollow) return;
+        var shouldFollow = IsFollowed != true;
+        IsUpdatingFollow = true;
+        FollowStatusMessage = shouldFollow ? "正在关注歌手…" : "正在取消关注…";
+
+        try
+        {
+            var response = await MusicService.Client.InvokeRouteAsync(
+                shouldFollow ? "/artist/follow" : "/artist/unfollow",
+                new System.Collections.Generic.Dictionary<string, object?> { ["id"] = Artist.Id });
+            MusicService.EnsureResponseSuccess(response, shouldFollow ? "关注歌手失败" : "取消关注失败");
+            IsFollowed = shouldFollow;
+            FollowStatusMessage = shouldFollow ? "已关注歌手" : "已取消关注";
+        }
+        catch (System.Exception ex)
+        {
+            FollowStatusMessage = ex.Message;
+        }
+        finally
+        {
+            IsUpdatingFollow = false;
+        }
     }
 
     [RelayCommand]

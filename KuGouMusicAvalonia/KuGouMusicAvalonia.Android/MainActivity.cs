@@ -1,9 +1,11 @@
 using Android.App;
 using Android;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Avalonia;
 using Avalonia.Android;
+using Avalonia.Media;
 using Android.Content;
 using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
@@ -11,6 +13,7 @@ using LuminaUI.Video.Android;
 using System;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 [assembly: InternalsVisibleTo("KuGouMusicAvalonia.Android")]
 
@@ -22,6 +25,7 @@ namespace KuGouMusicAvalonia.Android;
     Icon = "@mipmap/ic_launcher",
     MainLauncher = true,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { "android.intent.category.LEANBACK_LAUNCHER" })]
 public class MainActivity : AvaloniaMainActivity, IServiceConnection
 {
     private const int NotificationPermissionRequestCode = 1001;
@@ -40,11 +44,24 @@ public class MainActivity : AvaloniaMainActivity, IServiceConnection
             return new AndroidVideoPlayer();
         };
 
+        var uiModeManager = GetSystemService(UiModeService) as UiModeManager;
+        PlatformApplicationService.IsTelevision =
+            uiModeManager?.CurrentModeType == UiMode.TypeTelevision
+            || Intent?.HasCategory("android.intent.category.LEANBACK_LAUNCHER") == true;
         PlatformStoragePaths.ExternalDownloadsDirectory = "Music/VibeMusic";
         PlatformAudioStorage.Initialize(new AndroidMediaStoreAudioStorage(this));
         InitializeUpdateSupport();
 
         base.OnCreate(savedInstanceState);
+        // TODO: Remove this workaround when https://github.com/AvaloniaUI/Avalonia/issues/21861 is fixed.
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.Bold, FontWeight.Black })
+        {
+            if (!FontManager.Current.TryMatchCharacter('中', FontStyle.Normal, weight, FontStretch.Normal,
+                    null, System.Globalization.CultureInfo.CurrentUICulture, out _))
+            {
+                global::Android.Util.Log.Warn("VibeMusic", $"Could not initialize the system CJK font fallback for {weight}.");
+            }
+        }
         PlatformApplicationService.ExitApplication = FinishAndRemoveTask;
 
         EnsureNotificationPermission();
@@ -133,7 +150,18 @@ public class MainActivity : AvaloniaMainActivity, IServiceConnection
         var abis = Build.SupportedAbis?.Where(abi => !string.IsNullOrWhiteSpace(abi)).ToArray();
         if (abis is not { Length: > 0 })
         {
-            abis = [Build.CpuAbi ?? "armeabi-v7a"];
+            abis =
+            [
+                RuntimeInformation.ProcessArchitecture switch
+                {
+                    Architecture.Arm64 => "arm64-v8a",
+                    Architecture.Arm => "armeabi-v7a",
+                    Architecture.X64 => "x86_64",
+                    Architecture.X86 => "x86",
+                    var architecture => throw new PlatformNotSupportedException(
+                        $"Unsupported Android process architecture '{architecture}'.")
+                }
+            ];
         }
 
         UpdatePlatform.Initialize(abis!, ResolveVersionCode());
