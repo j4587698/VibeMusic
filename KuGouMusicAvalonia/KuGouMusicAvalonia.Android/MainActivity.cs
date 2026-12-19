@@ -7,6 +7,7 @@ using Avalonia.Android;
 using Android.Content;
 using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
+using LuminaUI.Video.Android;
 using System;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -29,6 +30,16 @@ public class MainActivity : AvaloniaMainActivity, IServiceConnection
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        MvVideoPlayerService.PlayerFactory = static () =>
+        {
+            if (!OperatingSystem.IsAndroidVersionAtLeast(24))
+            {
+                throw new PlatformNotSupportedException("LuminaUI 视频播放需要 Android 7.0 / API 24 或更高版本");
+            }
+
+            return new AndroidVideoPlayer();
+        };
+
         PlatformStoragePaths.ExternalDownloadsDirectory = "Music/VibeMusic";
         PlatformAudioStorage.Initialize(new AndroidMediaStoreAudioStorage(this));
         InitializeUpdateSupport();

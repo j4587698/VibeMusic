@@ -31,6 +31,23 @@ internal static partial class KugouJsonMapper
         return new KugouListResult<T>(items, ExtractTotal(root, items.Length), response);
     }
 
+    public static KugouListResult<KugouVideo> ToSongMvListResult(KugouResponse response)
+    {
+        var root = Parse(response);
+        var groups = ArrayFrom(Get(Object(root), "data"));
+        var records = groups.SelectMany(group =>
+        {
+            var items = ArrayFrom(group);
+            return items.Length > 0 ? items : new[] { group };
+        });
+        var items = records
+            .Select(record => MapVideo(record))
+            .Where(video => video is not null)
+            .Cast<KugouVideo>()
+            .ToArray();
+        return new KugouListResult<KugouVideo>(items, ExtractTotal(root, items.Length), response);
+    }
+
     public static KugouTypedResult<T> ToFirstResult<T>(KugouResponse response, Func<JsonNode?, T> mapper)
     {
         var root = Parse(response);
@@ -505,27 +522,39 @@ internal static partial class KugouJsonMapper
             return null;
         }
 
-        var hash = ReadString(Pick(Get(record, "hash"), Node(targetHash)), targetHash);
-        var cover = ReadString(Pick(Get(record, "hdpic"), Get(record, "thumb"), Get(record, "img"), Get(record, "image")));
+        var sources = CollectVideoSources(record).ToArray();
+        var hash = ReadString(Pick(
+            Get(record, "hash"),
+            Get(record, "MvHash"),
+            sources.Length > 0 ? Node(sources[0].Hash) : null,
+            Node(targetHash)), targetHash);
+        var cover = ReadString(Pick(
+            Get(record, "hdpic"),
+            Get(record, "thumb"),
+            Get(record, "img"),
+            Get(record, "image"),
+            Get(record, "ThumbGif"),
+            Get(record, "Pic"),
+            Get(record, "ErectPic")));
         return new KugouVideo
         {
-            Id = ReadString(Pick(Get(record, "video_id"), Get(record, "id"), Node(hash)), hash),
+            Id = ReadString(Pick(Get(record, "video_id"), Get(record, "MvID"), Get(record, "id"), Node(hash)), hash),
             Hash = hash,
-            Title = ReadString(Pick(Get(record, "mv_name"), Get(record, "name"), Get(record, "video_name"), Node("MV播放")), "MV播放"),
+            Title = ReadString(Pick(Get(record, "mv_name"), Get(record, "MvName"), Get(record, "name"), Get(record, "video_name"), Node("MV播放")), "MV播放"),
             Description = EmptyToNull(ReadString(Pick(Get(record, "desc"), Get(record, "remark")))),
             Remark = EmptyToNull(ReadString(Get(record, "remark"))),
             Topic = EmptyToNull(ReadString(Get(record, "topic"))),
             CoverUrl = GetCoverUrl(cover, 720),
             Duration = NormalizeDuration(ParseInt(Get(record, "duration"))),
-            PlayCount = ParseOptionalInt(Pick(Get(record, "play_times"), Get(record, "hit"), Get(record, "play_count"), Get(record, "hot"))),
-            PublishTime = ParsePublishTime(Get(record, "publish_time")),
-            AlbumAudioId = EmptyToNull(ReadString(Pick(Get(record, "album_audio_id"), Get(record, "audio_id")))),
-            SongName = EmptyToNull(ReadString(Pick(Get(record, "mv_name"), Get(record, "name")))),
-            ArtistName = EmptyToNull(ReadString(Pick(Get(record, "singer"), Get(record, "singer_name")))),
+            PlayCount = ParseOptionalInt(Pick(Get(record, "play_times"), Get(record, "hit"), Get(record, "play_count"), Get(record, "hot"), Get(record, "MvHot"))),
+            PublishTime = ParsePublishTime(Pick(Get(record, "publish_time"), Get(record, "PublishDate"))),
+            AlbumAudioId = EmptyToNull(ReadString(Pick(Get(record, "album_audio_id"), Get(record, "audio_id"), Get(record, "AudioID")))),
+            SongName = EmptyToNull(ReadString(Pick(Get(record, "mv_name"), Get(record, "MvName"), Get(record, "FileName"), Get(record, "name")))),
+            ArtistName = EmptyToNull(ReadString(Pick(Get(record, "singer"), Get(record, "singer_name"), Get(record, "SingerName")))),
             AlbumName = EmptyToNull(ReadString(Get(record, "other_desc"))),
-            Authors = ParseVideoAuthors(Get(record, "authors")).ToArray(),
+            Authors = ParseVideoAuthors(Pick(Get(record, "authors"), Get(record, "Singers"))).ToArray(),
             Tags = ParseVideoTags(Get(record, "tags")).ToArray(),
-            Sources = CollectVideoSources(record).ToArray(),
+            Sources = sources,
             CollectionCount = ParseOptionalInt(Get(record, "collection_total")),
             DownloadCount = ParseOptionalInt(Get(record, "download_total")),
             HotScore = ParseOptionalInt(Get(record, "hot")),
@@ -543,7 +572,13 @@ internal static partial class KugouJsonMapper
         var entry = !string.IsNullOrWhiteSpace(lowerHash) ? Object(Get(data, lowerHash)) : null;
         entry ??= data?.Select(item => Object(item.Value)).FirstOrDefault(item => item is not null);
         var backup = ArrayFrom(Get(entry, "backupdownurl")).FirstOrDefault();
-        return ReadString(Pick(Get(entry, "downurl"), Get(entry, "url"), Get(entry, "play_url"), backup));
+        var mobileData = Object(Get(root, "mvdata"));
+        var mobileUrl = new[] { "sq", "le", "rq" }
+            .Select(quality => Object(Get(mobileData, quality)))
+            .Where(item => item is not null)
+            .Select(item => ReadString(Pick(Get(item, "downurl"), Get(item, "url"))))
+            .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url));
+        return ReadString(Pick(Get(entry, "downurl"), Get(entry, "url"), Get(entry, "play_url"), backup, mobileUrl is null ? null : Node(mobileUrl)));
     }
 
     public static IReadOnlyList<KugouVideoSource> MapVideoSourcesFromPrivilege(KugouResponse response)

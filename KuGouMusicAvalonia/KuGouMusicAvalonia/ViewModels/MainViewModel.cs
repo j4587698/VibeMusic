@@ -25,6 +25,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly SettingsViewModel _settingsViewModel = new();
     private readonly NowPlayingViewModel _nowPlayingViewModel = new();
     private readonly LyricsViewModel _lyricsViewModel = new();
+    private readonly MvPlayerViewModel _mvPlayerViewModel = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDiscoverActive))]
@@ -92,10 +93,10 @@ public partial class MainViewModel : ViewModelBase
     public bool IsSearchActive => SelectedRootNavigationKey == "NavSearch";
     public bool IsSettingsActive => SelectedRootNavigationKey == "NavSettings";
     public bool IsLyricsActive => ActiveNavigationKey == "NavLyrics";
-    public bool ShowMiniPlayer => Player.HasSong && ActiveNavigationKey is not "NavNowPlaying" and not "NavLyrics";
+    public bool ShowMiniPlayer => Player.HasSong && ActiveNavigationKey is not "NavNowPlaying" and not "NavLyrics" and not "NavMvPlayer";
     public bool ShowCompactMiniPlayer => IsCompactLayout && ShowMiniPlayer;
     public bool ShowAppFooter => IsCompactLayout || ShowMiniPlayer;
-    public bool ShowCompactChrome => ActiveNavigationKey is not "NavNowPlaying" and not "NavLyrics";
+    public bool ShowCompactChrome => ActiveNavigationKey is not "NavNowPlaying" and not "NavLyrics" and not "NavMvPlayer";
     public bool ShowShellChrome => IsDesktopLayout || ShowCompactChrome;
     public bool ShowShellHeader => ShowCompactChrome && IsInnerPageActive;
     public double PageBottomInset => ShowCompactMiniPlayer ? CompactMiniPlayerPageBottomInset : 0;
@@ -112,6 +113,7 @@ public partial class MainViewModel : ViewModelBase
         : LuminaShellFooterPlacement.Normal;
     public NowPlayingViewModel NowPlayingPage => _nowPlayingViewModel;
     public LyricsViewModel LyricsPage => _lyricsViewModel;
+    public MvPlayerViewModel MvPlayerPage => _mvPlayerViewModel;
 
     [ObservableProperty]
     private bool _isFirstLaunchDisclaimerDialogOpen;
@@ -233,7 +235,7 @@ public partial class MainViewModel : ViewModelBase
 
     private Thickness ComputePageContentPadding(bool isHeadered)
     {
-        if (ActiveNavigationKey is "NavNowPlaying" or "NavLyrics")
+        if (ActiveNavigationKey is "NavNowPlaying" or "NavLyrics" or "NavMvPlayer")
             return default;
 
         var top = IsCompactLayout

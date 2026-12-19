@@ -72,7 +72,7 @@ public class KugouRouteResponseDto
     public int? Counts { get; init; }
 
     [JsonExtensionData]
-    public Dictionary<string, JsonElement>? ExtensionData { get; init; }
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public sealed record KugouRouteDtoDefinition(
@@ -318,7 +318,9 @@ public sealed partial class KugouLiteClient
 
         var catalogDefinition = KugouApiCatalog.Get(route);
         var bodyJson = requestDto.BodyJson;
-        if (bodyJson is null && catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
+        if (bodyJson is null &&
+            !route.Equals("/kmr/audio/mv", StringComparison.OrdinalIgnoreCase) &&
+            catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
         {
             bodyJson = JsonSerializer.Serialize(requestDto.Parameters, KugouJsonSerializerContext.Default.DictionaryStringString);
         }
@@ -365,7 +367,9 @@ public sealed partial class KugouLiteClient
 
         var catalogDefinition = KugouApiCatalog.Get(route);
         var bodyJson = requestDto.BodyJson;
-        if (bodyJson is null && catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
+        if (bodyJson is null &&
+            !route.Equals("/kmr/audio/mv", StringComparison.OrdinalIgnoreCase) &&
+            catalogDefinition.PayloadMode is KugouPayloadMode.Body or KugouPayloadMode.Both)
         {
             bodyJson = JsonSerializer.Serialize(requestDto.Parameters, KugouJsonSerializerContext.Default.DictionaryStringString);
         }

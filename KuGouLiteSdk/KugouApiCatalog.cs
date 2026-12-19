@@ -194,7 +194,7 @@ public static class KugouApiCatalog
 /user/vip/detail|用户 VIP 信息|GET|https://kugouvip.kugou.com/v1/get_union_vip|-|Query
 /video/detail|视频详情|POST|/v1/video|kmr.service.kugou.com|Body
 /video/privilege|视频相关信息|POST|/v1/get_video_privilege|media.store.kugou.com|Body
-/video/url|视频 URL|GET|/v2/interface/index|trackermv.kugou.com|Query
+/video/url|视频 URL|GET|https://m.kugou.com/app/i/mv.php|-|Query
 /youth/channel/all|频道-获取用户所有频道|GET|/youth/v2/channel/channel_all_list|-|Query
 /youth/channel/amway|频道安利|GET|/youth/api/amway/v2/index|-|Query
 /youth/channel/detail|频道详情|POST|/youth/api/channel/v1/channel_list_by_id|-|Body
@@ -243,6 +243,14 @@ public sealed partial class KugouLiteClient
             return Task.FromResult(CreateLocalQrCodeResponse(values));
         }
 
+        var isVideoUrlRoute = definition.Route.Equals("/video/url", StringComparison.OrdinalIgnoreCase);
+        if (isVideoUrlRoute)
+        {
+            values.TryAdd("cmd", 100);
+            values.TryAdd("ext", "mp4");
+            values.TryAdd("ismp3", 1);
+        }
+
         var explicitUpstream = TakeControlValue(values, "__upstreamPath");
         var upstream = explicitUpstream ?? definition.Upstream;
         var methodName = TakeControlValue(values, "__method") ?? definition.Method;
@@ -250,6 +258,12 @@ public sealed partial class KugouLiteClient
         if (explicitBody.found)
         {
             body = explicitBody.value;
+        }
+
+        var isKmrAudioMvRoute = definition.Route.Equals("/kmr/audio/mv", StringComparison.OrdinalIgnoreCase);
+        if (isKmrAudioMvRoute && !explicitBody.found && body is null)
+        {
+            body = BuildKmrAudioMvBody(values);
         }
 
         if (explicitUpstream is null && definition.Route.Equals("/search", StringComparison.OrdinalIgnoreCase))
@@ -277,6 +291,11 @@ public sealed partial class KugouLiteClient
             request.Headers["x-router"] = definition.Router;
         }
 
+        if (isKmrAudioMvRoute)
+        {
+            request.Headers["kg-tid"] = "255";
+        }
+
         if (bool.TryParse(TakeControlValue(values, "__clearDefaultParams"), out var clearDefaultParams))
         {
             request.ClearDefaultParams = clearDefaultParams;
@@ -293,6 +312,12 @@ public sealed partial class KugouLiteClient
             request.EncryptType = parsedEncryptType;
         }
 
+        if (isVideoUrlRoute)
+        {
+            request.ClearDefaultParams = true;
+            request.NotSignature = true;
+        }
+
         foreach (var header in ExtractPrefixed(values, "header:"))
         {
             request.Headers[header.Key] = KugouCrypto.FormatValueForQuery(header.Value);
@@ -305,6 +330,24 @@ public sealed partial class KugouLiteClient
 
         ApplyPayload(definition.PayloadMode, request, values, body is not null);
         return SendAsync(request, cancellationToken);
+    }
+
+    private static Dictionary<string, object?> BuildKmrAudioMvBody(Dictionary<string, object?> values)
+    {
+        var albumAudioIds = TakeControlValue(values, "album_audio_id");
+        var fields = TakeControlValue(values, "fields");
+        var data = (albumAudioIds ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(id => new Dictionary<string, object?> { ["album_audio_id"] = id })
+            .ToArray();
+
+        var body = new Dictionary<string, object?> { ["data"] = data };
+        if (!string.IsNullOrWhiteSpace(fields))
+        {
+            body["fields"] = fields;
+        }
+
+        return body;
     }
 
     private static string ApplySearchRouteDefaults(Dictionary<string, object?> values)

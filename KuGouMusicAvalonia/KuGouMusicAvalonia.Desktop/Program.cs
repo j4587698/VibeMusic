@@ -5,6 +5,7 @@ using System.Threading;
 using Avalonia;
 using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
+using LuminaUI.Video.Windows;
 #if DEBUG
 using LuminaUI.Diagnostics;
 #endif
@@ -102,6 +103,16 @@ sealed class Program
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
     {
+        MvVideoPlayerService.PlayerFactory = static () =>
+        {
+            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+            {
+                throw new PlatformNotSupportedException("LuminaUI 视频播放需要 Windows 10 19041 或更高版本");
+            }
+
+            return new WindowsVideoPlayer();
+        };
+
         PlatformAudioStorage.Initialize(new FileSystemAudioStorage(() => MusicService.DownloadDirectory));
         PlatformUpdateInstaller.Initialize(new DesktopUpdateInstaller());
         return AppBuilder.Configure<App>()

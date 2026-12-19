@@ -16,6 +16,7 @@ public sealed class ShellNavigationService
     public event Action? NowPlayingRequested;
     public event Action? NowPlayingCloseRequested;
     public event Action? LyricsRequested;
+    public event Action? MvPlayerRequested;
     public event Action? QueueToggleRequested;
     public event Action<KugouPlaylist>? PlaylistDetailRequested;
     public event Action<KugouRank>? RankingDetailRequested;
@@ -49,6 +50,11 @@ public sealed class ShellNavigationService
     public void OpenLyrics()
     {
         LyricsRequested?.Invoke();
+    }
+
+    public void OpenMvPlayer()
+    {
+        MvPlayerRequested?.Invoke();
     }
 
     public void ToggleQueue()

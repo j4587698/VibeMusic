@@ -221,7 +221,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:UserLibraryItem">
-                    <Grid ColumnDefinitions="42,*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="42,*,32,32" ColumnSpacing="10" Margin="0,0,0,8">
                       <Border Width="42" Height="42" CornerRadius="8" Background="{DynamicResource MusicSurfaceHighBrush}" ClipToBounds="True"
                               Cursor="Hand"
                               lumina:LuminaCommand.TappedCommand="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).OpenUserLibraryItemCommand}"
@@ -308,7 +308,8 @@
                         </lumina:LuminaAutoScrollText>
                         <lumina:LuminaAutoScrollText Text="{Binding Artist}" FontSize="12" Foreground="{DynamicResource MusicTextMutedBrush}" HorizontalAlignment="Stretch" />
                       </StackPanel>
-                      <Button Grid.Column="2" Classes="Primary Icon" Width="32" Height="32" CornerRadius="16" ToolTip.Tip="播放/暂停" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PlayHistorySongCommand}" CommandParameter="{Binding}" Background="{DynamicResource MusicPrimaryGradient}">
+                      <controls:SongMvButton Grid.Column="2" />
+                      <Button Grid.Column="3" Classes="Primary Icon" Width="32" Height="32" CornerRadius="16" ToolTip.Tip="播放/暂停" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PlayHistorySongCommand}" CommandParameter="{Binding}" Background="{DynamicResource MusicPrimaryGradient}">
                         <icons:MaterialIcon Foreground="{DynamicResource LuminaPrimaryForegroundBrush}" Width="20" Height="20">
                           <icons:MaterialIcon.Kind>
                             <MultiBinding Converter="{x:Static converters:SongPlayIconConverter.Instance}">

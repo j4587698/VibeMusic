@@ -5,6 +5,7 @@ using KuGouMusicAvalonia.Services;
 using SimpleAudioPlayer;
 using SimpleAudioPlayer.Enums;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -16,7 +17,8 @@ public enum SearchType
 {
     Song,
     Playlist,
-    Artist
+    Artist,
+    Mv
 }
 
 public sealed class SearchHeaderSection
@@ -126,7 +128,7 @@ public partial class SearchViewModel : ViewModelBase
             if (CurrentSearchType == SearchType.Song)
             {
                 var result = await MusicService.Client.SearchSongsTypedAsync(Keyword, page: 1, pageSize: 60);
-                if (result?.Items != null) SearchResults = new ObservableCollection<object>(result.Items);
+                SearchResults = new ObservableCollection<object>(result.Items);
             }
             else if (CurrentSearchType == SearchType.Playlist)
             {
@@ -136,6 +138,11 @@ public partial class SearchViewModel : ViewModelBase
             else if (CurrentSearchType == SearchType.Artist)
             {
                 var result = await MusicService.Client.SearchArtistsTypedAsync(Keyword, page: 1, pageSize: 60);
+                if (result?.Items != null) SearchResults = new ObservableCollection<object>(result.Items);
+            }
+            else if (CurrentSearchType == SearchType.Mv)
+            {
+                var result = await MusicService.Client.SearchMvsTypedAsync(Keyword, page: 1, pageSize: 60);
                 if (result?.Items != null) SearchResults = new ObservableCollection<object>(result.Items);
             }
 
@@ -188,9 +195,12 @@ public partial class SearchViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private Task PlayMvAsync(KugouVideo? video) => MvPlaybackService.Instance.PlayAsync(video);
+
+    [RelayCommand]
     private async Task PlayAllAsync()
     {
-        var songs = SearchResults.OfType<KugouSong>().ToList();
+        var songs = GetSearchSongs();
         if (songs.Count == 0) return;
         await PlayerService.Instance.PlayQueueAsync(songs, 0, $"搜索：{Keyword}", replaceQueue: true);
     }
@@ -198,7 +208,7 @@ public partial class SearchViewModel : ViewModelBase
     [RelayCommand]
     private void QueueAll()
     {
-        var songs = SearchResults.OfType<KugouSong>().ToList();
+        var songs = GetSearchSongs();
         if (songs.Count == 0) return;
         var added = PlayerService.Instance.AppendToQueue(songs, $"搜索：{Keyword}");
         StatusMessage = added > 0 ? $"已加入 {added} 首到播放队列" : "这些歌曲已在播放队列中";
@@ -327,7 +337,7 @@ public partial class SearchViewModel : ViewModelBase
             else if (result.Items.Count > 0)
             {
                 AudioMatchStatus = $"识别到 {result.Items.Count} 首歌曲";
-                SearchResults = new ObservableCollection<object>(result.Items.Cast<object>());
+                SearchResults = new ObservableCollection<object>(result.Items);
                 RebuildPageItems();
 
                 // Delay a little before closing so user sees the message
@@ -395,4 +405,9 @@ public partial class SearchViewModel : ViewModelBase
             PageItems.Add(song);
         }
     }
+
+    private List<KugouSong> GetSearchSongs() =>
+        SearchResults
+            .OfType<KugouSong>()
+            .ToList();
 }

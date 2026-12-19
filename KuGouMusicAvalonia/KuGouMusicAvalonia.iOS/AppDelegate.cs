@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.iOS;
 using Avalonia.Media;
 using KuGouMusicAvalonia.Services;
+using LuminaUI.Video.Apple;
 using System.IO;
 
 namespace KuGouMusicAvalonia.iOS;
@@ -19,6 +20,16 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
 {
     public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
+        MvVideoPlayerService.PlayerFactory = static () =>
+        {
+            if (!OperatingSystem.IsIOSVersionAtLeast(15))
+            {
+                throw new PlatformNotSupportedException("LuminaUI 视频播放需要 iOS 15 或更高版本");
+            }
+
+            return new AppleVideoPlayer();
+        };
+
         var docPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         PlatformStoragePaths.ExternalDownloadsDirectory = Path.Combine(docPath, "VibeMusic");
         Directory.CreateDirectory(PlatformStoragePaths.ExternalDownloadsDirectory);

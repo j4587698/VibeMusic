@@ -48,6 +48,7 @@
       </StackPanel>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <controls:SongMvButton />
         <Button Classes="Ghost Icon" Width="36" Height="36" CornerRadius="18" ToolTip.Tip="下载到本地"
                 IsVisible="{Binding ShowDownloadButton, ElementName=Root}"
                 Command="{Binding DownloadCommand, ElementName=Root}"

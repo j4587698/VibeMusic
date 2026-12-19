@@ -35,7 +35,8 @@ public partial class MainView : UserControl
         "NavCloud",
         "NavPlaylistDetail",
         "NavArtistDetail",
-        "NavRankingDetail"
+        "NavRankingDetail",
+        "NavMvPlayer"
     };
 
     private readonly List<PageContentHost> _pageHosts = new();
@@ -95,6 +96,7 @@ public partial class MainView : UserControl
         navigation.NowPlayingRequested += OnNowPlayingRequested;
         navigation.NowPlayingCloseRequested += OnBackRequested;
         navigation.LyricsRequested += OnLyricsRequested;
+        navigation.MvPlayerRequested += OnMvPlayerRequested;
         navigation.PlaylistDetailRequested += OnPlaylistDetailRequested;
         navigation.RankingDetailRequested += OnRankingDetailRequested;
         navigation.ArtistDetailRequested += OnArtistDetailRequested;
@@ -119,6 +121,7 @@ public partial class MainView : UserControl
         navigation.NowPlayingRequested -= OnNowPlayingRequested;
         navigation.NowPlayingCloseRequested -= OnBackRequested;
         navigation.LyricsRequested -= OnLyricsRequested;
+        navigation.MvPlayerRequested -= OnMvPlayerRequested;
         navigation.PlaylistDetailRequested -= OnPlaylistDetailRequested;
         navigation.RankingDetailRequested -= OnRankingDetailRequested;
         navigation.ArtistDetailRequested -= OnArtistDetailRequested;
@@ -294,6 +297,11 @@ public partial class MainView : UserControl
             return;
         }
 
+        if (TryGetNavigationKey(AppShell.ActiveRouteContent) == "NavMvPlayer")
+        {
+            MvPlaybackService.Instance.Stop();
+        }
+
         RegisterShellRoutes();
         AppShell.NavigateTo(navigationKey, closeMenuOnNavigate);
     }
@@ -346,6 +354,16 @@ public partial class MainView : UserControl
         }
 
         await PushPageAsync(_viewModel.LyricsPage, "NavLyrics", fullScreen: true);
+    }
+
+    private async void OnMvPlayerRequested()
+    {
+        if (_viewModel == null || TryGetNavigationKey(AppShell.ActiveRouteContent) == "NavMvPlayer")
+        {
+            return;
+        }
+
+        await PushPageAsync(_viewModel.MvPlayerPage, "NavMvPlayer", shellTitle: "MV 播放", fullScreen: true);
     }
 
     private async Task PushInnerPageAsync(string navigationKey)
@@ -416,6 +434,12 @@ public partial class MainView : UserControl
             return;
         }
 
+        if (TryGetNavigationKey(AppShell.ActiveRouteContent) == "NavMvPlayer" &&
+            navigationKey != "NavMvPlayer")
+        {
+            MvPlaybackService.Instance.Stop();
+        }
+
         _isStackOperationRunning = true;
         try
         {
@@ -434,6 +458,11 @@ public partial class MainView : UserControl
         if (_isStackOperationRunning)
         {
             return;
+        }
+
+        if (TryGetNavigationKey(AppShell.ActiveRouteContent) == "NavMvPlayer")
+        {
+            MvPlaybackService.Instance.Stop();
         }
 
         _isStackOperationRunning = true;

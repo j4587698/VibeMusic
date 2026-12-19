@@ -42,6 +42,27 @@ public sealed partial class KugouLiteClient
         return KugouJsonMapper.ToListResult(response, item => KugouJsonMapper.MapVideo(item) ?? new KugouVideo());
     }
 
+    public async Task<KugouListResult<KugouVideo>> GetSongMvsTypedAsync(IEnumerable<long> albumAudioIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(albumAudioIds);
+        var ids = albumAudioIds.Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            throw new ArgumentException("At least one album audio ID is required.", nameof(albumAudioIds));
+        }
+
+        if (ids.Any(id => id <= 0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(albumAudioIds), "Album audio IDs must be positive.");
+        }
+
+        var response = await InvokeRouteAsync(
+            "/kmr/audio/mv",
+            D(("album_audio_id", string.Join(",", ids)), ("fields", "mkv,tags")),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        return KugouJsonMapper.ToSongMvListResult(response);
+    }
+
     public async Task<KugouListResult<KugouSong>> AudioMatchTypedAsync(byte[] pcmData, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pcmData);

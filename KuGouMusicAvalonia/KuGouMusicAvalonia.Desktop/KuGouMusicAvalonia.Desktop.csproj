@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <!--If you are willing to use platform-specific APIs, use conditional compilation.
     See https://docs.avaloniaui.net/docs/guides/platforms/platform-specific-code/dotnet for more details.-->
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <AssemblyName>VibeMusic</AssemblyName>
   </PropertyGroup>
@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="LuminaUI.Video" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
@@ -33,7 +34,7 @@
   <Target Name="CopyUpdaterOutput" AfterTargets="Build">
     <MSBuild Projects="..\KuGouMusicAvalonia.Updater\KuGouMusicAvalonia.Updater.csproj"
              Targets="Build"
-             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework)">
+             Properties="Configuration=$(Configuration);TargetFramework=net11.0">
       <Output TaskParameter="TargetOutputs" ItemName="UpdaterBuildOutput" />
     </MSBuild>
     <ItemGroup>

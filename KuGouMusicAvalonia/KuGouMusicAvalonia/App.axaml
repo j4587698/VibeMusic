@@ -4,6 +4,7 @@
              xmlns:local="using:KuGouMusicAvalonia"
              xmlns:lumina="clr-namespace:LuminaUI;assembly=LuminaUI"
              xmlns:luminactrls="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
+             xmlns:luminaVideo="using:LuminaUI.Video"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="KuGouMusicAvalonia.App"
              Name="Vibe Music"
@@ -62,6 +63,7 @@
     <Application.Styles>
         <FluentTheme />
         <lumina:LuminaTheme />
+        <luminaVideo:LuminaVideoTheme />
         <icons:MaterialIconStyles />
         <Style Selector="icons|MaterialIcon">
             <Setter Property="Width" Value="26" />

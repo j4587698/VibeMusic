@@ -68,9 +68,12 @@
                                  lumina:LuminaCommand.TappedCommand="{Binding $parent[UserControl].((vm:DiscoverViewModel)DataContext).PlaySongCommand}"
                                  lumina:LuminaCommand.TappedCommandParameter="{Binding}">
                 <StackPanel Spacing="12">
-                  <Border Width="130" Height="130" CornerRadius="12" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True">
-                    <lumina:LuminaImage Source="{Binding CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" PlaceholderContent=" " ErrorContent=" " />
-                  </Border>
+                  <Grid Width="130" Height="130">
+                    <Border CornerRadius="12" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True">
+                      <lumina:LuminaImage Source="{Binding CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" PlaceholderContent=" " ErrorContent=" " />
+                    </Border>
+                    <controls:SongMvButton HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" />
+                  </Grid>
                   <StackPanel Spacing="4">
                     <lumina:LuminaAutoScrollText Text="{Binding Title}" IsRunning="{Binding $parent[lumina:LuminaCard].IsPointerOver}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource MusicTextBrush}" HorizontalAlignment="Stretch" />
                     <lumina:LuminaAutoScrollText Text="{Binding Artist}" IsRunning="{Binding $parent[lumina:LuminaCard].IsPointerOver}" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" HorizontalAlignment="Stretch" />
@@ -150,9 +153,12 @@
                                    lumina:LuminaCommand.TappedCommand="{Binding $parent[UserControl].((vm:DiscoverViewModel)DataContext).PlayYouthSongCommand}"
                                    lumina:LuminaCommand.TappedCommandParameter="{Binding}">
                   <StackPanel Spacing="12">
-                    <Border Width="130" Height="130" CornerRadius="12" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True">
-                      <lumina:LuminaImage Source="{Binding CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" PlaceholderContent=" " ErrorContent=" " />
-                    </Border>
+                    <Grid Width="130" Height="130">
+                      <Border CornerRadius="12" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True">
+                        <lumina:LuminaImage Source="{Binding CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" PlaceholderContent=" " ErrorContent=" " />
+                      </Border>
+                      <controls:SongMvButton HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" />
+                    </Grid>
                     <StackPanel Spacing="4">
                       <lumina:LuminaAutoScrollText Text="{Binding Title}" IsRunning="{Binding $parent[lumina:LuminaCard].IsPointerOver}" FontWeight="Black" FontSize="13" Foreground="{DynamicResource MusicTextBrush}" HorizontalAlignment="Stretch" />
                       <lumina:LuminaAutoScrollText Text="{Binding Artist}" IsRunning="{Binding $parent[lumina:LuminaCard].IsPointerOver}" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" HorizontalAlignment="Stretch" />
