@@ -67,6 +67,10 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
+      - name: Install macOS workload
+        if: runner.os == 'macOS'
+        run: dotnet workload install macos
+
       - name: Resolve version from project
         id: ver
         shell: pwsh
@@ -86,6 +90,13 @@ jobs:
           $version = "${{ steps.ver.outputs.version }}"
           $rid = "${{ matrix.rid }}"
           $outDir = "./artifacts/publish/$rid"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $platformArgs = @()
+          if ($rid -like 'osx-*') {
+            $appDir = Join-Path (Get-Location) "artifacts/app/$rid/VibeMusic.app"
+            $platformArgs += "-p:AppBundleDir=$appDir"
+            $platformArgs += '-p:CreatePackage=false'
+          }
 
           dotnet publish ./KuGouMusicAvalonia/KuGouMusicAvalonia.Desktop/KuGouMusicAvalonia.Desktop.csproj `
             -c Release `
@@ -98,7 +109,8 @@ jobs:
             -p:StripSymbols=true `
             -p:Version=$version `
             -p:InformationalVersion=$version `
-            -o $outDir
+            -o $outDir @platformArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publish updater (${{ matrix.rid }})
         shell: pwsh
@@ -126,7 +138,12 @@ jobs:
             Write-Error "Updater executable not found at $src"
             exit 1
           }
-          Copy-Item $src -Destination "./artifacts/publish/$rid/$exe" -Force
+          $destination = if ($rid -like 'osx-*') {
+            "./artifacts/app/$rid/VibeMusic.app/Contents/MonoBundle/$exe"
+          } else {
+            "./artifacts/publish/$rid/$exe"
+          }
+          Copy-Item $src -Destination $destination -Force
 
       - name: Remove debug and extra files
         shell: pwsh
@@ -141,29 +158,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          outDir="./artifacts/publish/${{ matrix.rid }}"
-          chmod +x "$outDir/VibeMusic"
-          chmod +x "$outDir/VibeMusic.Updater"
+          rid="${{ matrix.rid }}"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            chmod +x "./artifacts/app/$rid/VibeMusic.app/Contents/MacOS/VibeMusic"
+            chmod +x "./artifacts/app/$rid/VibeMusic.app/Contents/MonoBundle/VibeMusic.Updater"
+          else
+            chmod +x "./artifacts/publish/$rid/VibeMusic"
+            chmod +x "./artifacts/publish/$rid/VibeMusic.Updater"
+          fi
 
       - name: Create macOS .app bundle
         if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
-          version="${{ steps.ver.outputs.version }}"
           rid="${{ matrix.rid }}"
           appName="VibeMusic"
-          exeName="VibeMusic"
-          publishDir="./artifacts/publish/$rid"
           appDir="./artifacts/app/$rid/${appName}.app"
-
-          # Build .app bundle skeleton
-          mkdir -p "$appDir/Contents/MacOS"
-          mkdir -p "$appDir/Contents/Resources"
-
-          # Move all published files into the bundle's MacOS folder
-          cp -R "$publishDir/." "$appDir/Contents/MacOS/"
-          chmod +x "$appDir/Contents/MacOS/$exeName"
+          test -f "$appDir/Contents/Info.plist"
 
           # Generate .icns from the PNG logo (best-effort)
           srcPng="./KuGouMusicAvalonia/KuGouMusicAvalonia/Assets/vibe-logo.png"
@@ -178,6 +190,8 @@ jobs:
             done
             if iconutil -c icns "$iconset" -o "$appDir/Contents/Resources/${appName}.icns"; then
               echo "icns generated"
+              /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile ${appName}" "$appDir/Contents/Info.plist" ||
+                /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string ${appName}" "$appDir/Contents/Info.plist"
             else
               echo "iconutil failed, app will use default icon"
             fi
@@ -186,42 +200,8 @@ jobs:
             echo "WARNING: source png not found at $srcPng"
           fi
 
-          # Write Info.plist
-          cat > "$appDir/Contents/Info.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleName</key>
-            <string>${appName}</string>
-            <key>CFBundleDisplayName</key>
-            <string>${appName}</string>
-            <key>CFBundleIdentifier</key>
-            <string>com.vibemusic.app</string>
-            <key>CFBundleVersion</key>
-            <string>${version}</string>
-            <key>CFBundleShortVersionString</key>
-            <string>${version}</string>
-            <key>CFBundleExecutable</key>
-            <string>${exeName}</string>
-            <key>CFBundleIconFile</key>
-            <string>${appName}</string>
-            <key>CFBundlePackageType</key>
-            <string>APPL</string>
-            <key>CFBundleInfoDictionaryVersion</key>
-            <string>6.0</string>
-            <key>LSMinimumSystemVersion</key>
-            <string>11.0</string>
-            <key>NSHighResolutionCapable</key>
-            <true/>
-            <key>LSApplicationCategoryType</key>
-            <string>public.app-category.music</string>
-          </dict>
-          </plist>
-          PLIST
-
-          # Strip leading indentation that the heredoc preserved
-          sed -i '' 's/^          //' "$appDir/Contents/Info.plist"
+          codesign --force --deep --sign - "$appDir"
+          codesign --verify --deep --strict "$appDir"
 
       - name: Pack zip
         shell: bash

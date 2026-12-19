@@ -7,6 +7,10 @@ using KuGouMusicAvalonia.Services;
 using KuGouMusicAvalonia.Services.Update;
 #if WINDOWS
 using LuminaUI.Video.Windows;
+#elif MACOS
+using LuminaUI.Video.Apple;
+#else
+using LuminaUI.Video.Linux;
 #endif
 #if DEBUG
 using LuminaUI.Diagnostics;
@@ -115,7 +119,19 @@ sealed class Program
             }
 
             return new WindowsVideoPlayer();
+#elif MACOS
+            if (!OperatingSystem.IsMacOSVersionAtLeast(11))
+            {
+                throw new PlatformNotSupportedException("LuminaUI 视频播放需要 macOS 11 或更高版本");
+            }
+
+            return new AppleVideoPlayer();
 #else
+            if (OperatingSystem.IsLinux())
+            {
+                return new LinuxVideoPlayer();
+            }
+
             throw new PlatformNotSupportedException("当前桌面平台尚未配置 MV 视频播放器");
 #endif
         };
