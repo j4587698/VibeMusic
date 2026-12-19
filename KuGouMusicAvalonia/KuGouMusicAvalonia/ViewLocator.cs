@@ -34,6 +34,7 @@ public class ViewLocator : IDataTemplate
             HistoryViewModel => new Views.HistoryView(),
             NowPlayingViewModel => new Views.NowPlayingView(),
             LyricsViewModel => new Views.LyricsView(),
+            MvPlayerViewModel => new Views.MvPlayerView(),
             _ => new TextBlock { Text = "Not Found: " + param.GetType().Name }
         };
     }

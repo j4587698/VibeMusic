@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="LuminaUI.Video" />
     <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
     <!-- Align AndroidX with Avalonia 12.2 to avoid duplicate classes and version-range conflicts. -->
     <PackageReference Include="Xamarin.AndroidX.Core.Core.Ktx" />

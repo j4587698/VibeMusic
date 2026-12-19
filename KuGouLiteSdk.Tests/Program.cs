@@ -19,6 +19,26 @@ Check(handler.Last.Uri.AbsolutePath == "/v1/search/album" && handler.Last.Query[
 await client.SearchAsync("test", KugouSearchType.Special);
 Check(handler.Last.Uri.AbsolutePath == "/v1/search/special" && handler.Last.Query["albumhide"] == "0", "other search type");
 
+handler.Responses.Enqueue("{\"status\":1,\"data\":[[{\"album_audio_id\":\"123\",\"hash\":\"mv-hash\",\"mv_name\":\"Test MV\"}],[]]}");
+var songMvs = await client.GetSongMvsTypedAsync([123, 456, 123]);
+using (var body = JsonDocument.Parse(handler.Last.Body))
+{
+    var data = body.RootElement.GetProperty("data");
+    Check(handler.Last.Method == HttpMethod.Post && handler.Last.Uri.AbsolutePath == "/kmr/v1/audio/mv" &&
+        handler.Last.Router == "openapi.kugou.com" && handler.Last.KgTid == "255" &&
+        data.GetArrayLength() == 2 && data[0].GetProperty("album_audio_id").GetString() == "123" &&
+        data[1].GetProperty("album_audio_id").GetString() == "456" &&
+        body.RootElement.GetProperty("fields").GetString() == "mkv,tags" &&
+        songMvs.Items.Count == 1 && songMvs.Items[0].Hash == "mv-hash" &&
+        songMvs.Items[0].AlbumAudioId == "123", "song MV batch request and mapping");
+}
+
+await client.InvokeRouteDtoAsync("/kmr/audio/mv", KugouRouteRequestDto.FromParameters(
+    ("album_audio_id", "123,456"), ("fields", "mkv,tags")));
+using (var body = JsonDocument.Parse(handler.Last.Body))
+    Check(body.RootElement.GetProperty("data").GetArrayLength() == 2 &&
+        body.RootElement.GetProperty("fields").GetString() == "mkv,tags", "song MV DTO request");
+
 await client.GetArtistAlbumsTypedAsync(123, page: 2, pageSize: 7, sort: "hot");
 using (var body = JsonDocument.Parse(handler.Last.Body))
     Check(handler.Last.Method == HttpMethod.Post && handler.Last.Uri.Host == "openapi.kugou.com" &&

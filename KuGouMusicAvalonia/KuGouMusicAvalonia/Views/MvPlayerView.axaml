@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:KuGouMusicAvalonia.ViewModels"
+             xmlns:lumina="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
+             xmlns:luminaVideo="using:LuminaUI.Video"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="KuGouMusicAvalonia.Views.MvPlayerView"
+             x:DataType="vm:MvPlayerViewModel"
+             x:CompileBindings="True">
+  <Grid Background="{DynamicResource MusicBackgroundBrush}">
+    <Border Background="{DynamicResource MusicHeroGradient}" Opacity="0.22" />
+
+    <Grid x:Name="MvPlayerLayout" Margin="24,16" RowDefinitions="Auto,*" RowSpacing="20">
+      <Grid x:Name="MvPlayerHeader" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <Button Classes="Ghost Icon"
+                Width="44"
+                Height="44"
+                Command="{Binding CloseCommand}"
+                ToolTip.Tip="返回歌曲列表"
+                lumina:LuminaButton.IconSize="24">
+          <lumina:LuminaButton.Icon>
+            <icons:MaterialIcon Kind="ArrowLeft"
+                                Width="24"
+                                Height="24"
+                                Foreground="{DynamicResource MusicPrimaryBrush}" />
+          </lumina:LuminaButton.Icon>
+        </Button>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+          <TextBlock Text="MV 播放"
+                     FontSize="12"
+                     FontWeight="Bold"
+                     Foreground="{DynamicResource MusicTextSoftBrush}" />
+          <TextBlock Text="{Binding Playback.Title}"
+                     FontSize="21"
+                     FontWeight="Black"
+                     Foreground="{DynamicResource MusicTextBrush}"
+                     TextTrimming="CharacterEllipsis" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{Binding Playback.Artist}"
+                       FontSize="13"
+                       Foreground="{DynamicResource MusicTextSoftBrush}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Playback.Status}"
+                       FontSize="12"
+                       Foreground="{DynamicResource MusicPrimaryBrush}"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+
+      <Border x:Name="MvPlayerFrame"
+              Grid.Row="1"
+              CornerRadius="20"
+              Background="#08090B"
+              BorderBrush="#20FFFFFF"
+              BorderThickness="1"
+              ClipToBounds="True">
+        <luminaVideo:VideoPlayerControl x:Name="MvPlayerControl" MinHeight="220" />
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

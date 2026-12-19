@@ -1,6 +1,6 @@
 # VibeMusic (KuGou Music Avalonia)
 
-VibeMusic 是一款基于 **Avalonia UI** 和 **.NET 10** 构建的现代化、跨平台第三方音乐客户端。
+VibeMusic 是一款基于 **Avalonia UI** 和 **.NET 11** 构建的现代化、跨平台第三方音乐客户端。
 它不仅拥有令人惊艳的现代化用户界面，更提供了极其流畅的音乐播放体验，完美支持 Windows、macOS、Linux，还可以编译到 Android 和 iOS 平台。
 
 ## ⚠️ 免责声明
@@ -48,7 +48,7 @@ Android TV 支持目前处于试验阶段：Android 安装包包含电视启动�
 ## 🚀 编译与运行
 
 ### 环境要求
-- **.NET 10 SDK** (或对应的最新版本)
+- **.NET 11 SDK**
 - (可选) Avalonia UI IDE 插件
 
 ### 运行桌面端
@@ -70,7 +70,9 @@ dotnet build KuGouMusicAvalonia/KuGouMusicAvalonia.Desktop/KuGouMusicAvalonia.De
 
 完整的解决方案配置位于 `KuGouMusic.slnx`。如果需要编译 Android 或 iOS 版本，请确保你已经安装了对应的 .NET 移动端工作负载，以及本地构建所需的底层工具链（如 Xcode / Android SDK）。
 
-macOS 桌面版的系统媒体控制桥接需要在 macOS 上使用 Xcode 或 Xcode 命令行工具编译；发布 macOS 版本时也应在 macOS 上构建。
+macOS 桌面版需要 .NET macOS 工作负载和 Xcode，需在 macOS 上编译和发布。MV 播放需要 macOS 11 或更高版本。
+
+Linux 播放 MV 需要系统安装 `libmpv`，例如 Ubuntu 24.04 可运行 `sudo apt install libmpv2`；应用不会自动安装该依赖。
 
 iOS 项目默认启用 Native AOT。发布真机版本：
 

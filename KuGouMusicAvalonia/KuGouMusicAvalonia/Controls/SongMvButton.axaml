@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:kugou="clr-namespace:KuGou.Lite;assembly=KuGouLiteSdk"
+             xmlns:lumina="clr-namespace:LuminaUI.Controls;assembly=LuminaUI"
+             x:Class="KuGouMusicAvalonia.Controls.SongMvButton"
+             x:DataType="kugou:KugouSong"
+             x:CompileBindings="True">
+  <Button Classes="Ghost Icon"
+          Width="32"
+          Height="32"
+          CornerRadius="16"
+          ToolTip.Tip="播放 MV"
+          Click="OnMvButtonClick"
+          lumina:LuminaButton.IconSize="18">
+    <lumina:LuminaButton.Icon>
+      <icons:MaterialIcon Kind="MoviePlay"
+                          Width="18"
+                          Height="18"
+                          Foreground="{DynamicResource MusicPrimaryBrush}" />
+    </lumina:LuminaButton.Icon>
+  </Button>
+</UserControl>

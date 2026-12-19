@@ -28,5 +28,6 @@
 
   <ItemGroup>
     <PackageReference Include="LuminaUI" />
+    <PackageReference Include="LuminaUI.Video" />
   </ItemGroup>
 </Project>

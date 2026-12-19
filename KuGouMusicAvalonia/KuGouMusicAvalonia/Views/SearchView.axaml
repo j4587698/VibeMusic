@@ -54,7 +54,7 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <TextBox Classes="Pill Search MusicPillInput MusicSearchBox"
                        Text="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).Keyword}"
-                       PlaceholderText="歌曲、艺人、专辑"
+                       PlaceholderText="歌曲、艺人、专辑、MV"
                        KeyDown="OnSearchKeyDown">
                 <TextBox.InnerLeftContent>
                   <Grid Width="40" Height="40">
@@ -71,6 +71,7 @@
               <Button Classes="Ghost" Content="单曲" Command="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).SetSearchTypeCommand}" CommandParameter="{x:Static vm:SearchType.Song}" Height="34" CornerRadius="17" Padding="14,0" FontWeight="Bold" Background="{DynamicResource MusicSurfaceHighBrush}" Margin="0,0,8,8" />
               <Button Classes="Ghost" Content="歌单" Command="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).SetSearchTypeCommand}" CommandParameter="{x:Static vm:SearchType.Playlist}" Height="34" CornerRadius="17" Padding="14,0" FontWeight="Bold" Background="{DynamicResource MusicSurfaceHighBrush}" Margin="0,0,8,8" />
               <Button Classes="Ghost" Content="歌手" Command="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).SetSearchTypeCommand}" CommandParameter="{x:Static vm:SearchType.Artist}" Height="34" CornerRadius="17" Padding="14,0" FontWeight="Bold" Background="{DynamicResource MusicSurfaceHighBrush}" Margin="0,0,8,8" />
+              <Button Classes="Ghost" Content="MV" Command="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).SetSearchTypeCommand}" CommandParameter="{x:Static vm:SearchType.Mv}" Height="34" CornerRadius="17" Padding="14,0" FontWeight="Bold" Background="{DynamicResource MusicSurfaceHighBrush}" Margin="0,0,8,8" />
               <Button Classes="Ghost" Command="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).OpenAudioMatchUICommand}" Height="34" CornerRadius="17" Padding="14,0" FontWeight="Bold" Background="{DynamicResource MusicSurfaceHighBrush}" Margin="0,0,8,8">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <icons:MaterialIcon Kind="Microphone" Width="18" Height="18" Foreground="{DynamicResource MusicPrimaryBrush}" />
@@ -187,6 +188,29 @@
               <lumina:LuminaAutoScrollText Text="{Binding Name}" IsRunning="{Binding $parent[Button].IsPointerOver}" FontWeight="Black" Foreground="{DynamicResource MusicTextBrush}" HorizontalAlignment="Stretch" />
               <TextBlock Text="{Binding FansCount, StringFormat='粉丝 {0}'}" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" />
             </StackPanel>
+          </Grid>
+        </Button>
+      </DataTemplate>
+
+      <DataTemplate DataType="kugou:KugouVideo">
+        <Button Classes="Ghost"
+                Margin="12,0,12,8"
+                MinHeight="76"
+                CornerRadius="16"
+                Padding="10"
+                Background="{DynamicResource MusicGlassBrush}"
+                HorizontalContentAlignment="Stretch"
+                Command="{Binding $parent[UserControl].((vm:SearchViewModel)DataContext).PlayMvCommand}"
+                CommandParameter="{Binding}">
+          <Grid ColumnDefinitions="96,*,Auto" ColumnSpacing="12">
+            <Border Width="96" Height="56" CornerRadius="10" Background="{DynamicResource MusicCoverFallbackBrush}" ClipToBounds="True">
+              <lumina:LuminaImage Source="{Binding CoverUrl, Converter={StaticResource EmptyStringToNullConverter}}" Stretch="UniformToFill" PlaceholderContent=" " ErrorContent=" " />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4" MinWidth="0">
+              <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="{DynamicResource MusicTextBrush}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding ArtistName}" FontSize="12" Foreground="{DynamicResource MusicTextSoftBrush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Kind="Play" Width="22" Height="22" Foreground="{DynamicResource MusicPrimaryBrush}" VerticalAlignment="Center" />
           </Grid>
         </Button>
       </DataTemplate>
