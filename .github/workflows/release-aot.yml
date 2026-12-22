@@ -49,9 +49,9 @@ jobs:
             rid: win-x64
           - os: ubuntu-latest
             rid: linux-x64
-          - os: macos-latest
+          - os: xcode-27
             rid: osx-x64
-          - os: macos-latest
+          - os: xcode-27
             rid: osx-arm64
 
     runs-on: ${{ matrix.os }}
@@ -65,11 +65,16 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "11.0.x"
+          dotnet-version: "11.0.101"
 
       - name: Install macOS workload
         if: runner.os == 'macOS'
-        run: dotnet workload install macos
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          xcodebuild -version
+          dotnet new globaljson --sdk-version 11.0.101 --roll-forward disable
+          dotnet workload install macos --version 11.0.101.2
 
       - name: Resolve version from project
         id: ver
