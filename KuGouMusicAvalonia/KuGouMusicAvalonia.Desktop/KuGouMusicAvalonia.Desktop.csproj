@@ -7,7 +7,7 @@
     <TargetFramework Condition="('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX'))) or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx-'))">net11.0-macos</TargetFramework>
     <TargetFramework Condition="('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows'))) or $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win-'))">net11.0-windows10.0.19041.0</TargetFramework>
     <OutputType Condition="'$(TargetFramework)' == 'net11.0-macos'">Exe</OutputType>
-    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net11.0-macos'">11.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net11.0-macos'">14.0</SupportedOSPlatformVersion>
     <ApplicationId Condition="'$(TargetFramework)' == 'net11.0-macos'">com.vibemusic.app</ApplicationId>
     <ApplicationTitle Condition="'$(TargetFramework)' == 'net11.0-macos'">VibeMusic</ApplicationTitle>
     <ApplicationDisplayVersion Condition="'$(TargetFramework)' == 'net11.0-macos'">$(Version)</ApplicationDisplayVersion>

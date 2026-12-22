@@ -70,7 +70,7 @@ dotnet build KuGouMusicAvalonia/KuGouMusicAvalonia.Desktop/KuGouMusicAvalonia.De
 
 完整的解决方案配置位于 `KuGouMusic.slnx`。如果需要编译 Android 或 iOS 版本，请确保你已经安装了对应的 .NET 移动端工作负载，以及本地构建所需的底层工具链（如 Xcode / Android SDK）。
 
-macOS 桌面版需要 .NET macOS 工作负载和 Xcode，需在 macOS 上编译和发布。MV 播放需要 macOS 11 或更高版本。
+macOS 桌面版需要 macOS 14 或更高版本，并需在 macOS 上使用 .NET macOS 工作负载和 Xcode 编译及发布。
 
 Linux 播放 MV 需要系统安装 `libmpv`，例如 Ubuntu 24.04 可运行 `sudo apt install libmpv2`；应用不会自动安装该依赖。
 

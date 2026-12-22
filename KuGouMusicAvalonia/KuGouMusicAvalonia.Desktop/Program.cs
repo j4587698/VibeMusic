@@ -120,9 +120,9 @@ sealed class Program
 
             return new WindowsVideoPlayer();
 #elif MACOS
-            if (!OperatingSystem.IsMacOSVersionAtLeast(11))
+            if (!OperatingSystem.IsMacOSVersionAtLeast(14))
             {
-                throw new PlatformNotSupportedException("LuminaUI 视频播放需要 macOS 11 或更高版本");
+                throw new PlatformNotSupportedException("LuminaUI 视频播放需要 macOS 14 或更高版本");
             }
 
             return new AppleVideoPlayer();
